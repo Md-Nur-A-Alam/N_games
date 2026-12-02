@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d1a">
+<title>Series Sniper</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../core/shared.css">
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="../core/shared.js"></script>
+<script src="../core/quiz.js"></script>
+<script>
+MF.dict({
+  title:'Series Sniper', what:'Find the missing term', how:'Every series follows a hidden pattern. Spot the rule and pick the number that replaces the ?',
+  series_l1:'Warm-up', series_d1:'Add, multiply, squares', series_l2:'Patterns', series_d2:'Fibonacci, cubes, primes', series_l3:'Master', series_d3:'Mixed rules',
+  rule:'Rule', r_ap:'add {d} every time', r_gp:'multiply by {r} every time', r_sq:'square numbers', r_cube:'cube numbers', r_tri:'the gaps grow by {d} each step', r_fib:'each term is the sum of the two before it',
+  r_alt:'two series are woven together', r_prime:'prime numbers', r_mul:'multiply by {m}, then {c}', r_altop:'add {a}, then double, repeating', r_n2:'n² {c}', r_trin:'triangular numbers', r_p2:'2ⁿ − 1'
+}, {
+  title:'সিরিজ স্নাইপার', what:'হারানো সংখ্যা খোঁজো', how:'প্রতিটি সিরিজে একটি লুকানো নিয়ম আছে। নিয়মটি ধরে ? এর জায়গায় কোন সংখ্যা বসবে বাছো।',
+  series_l1:'ওয়ার্ম-আপ', series_d1:'যোগ, গুণ, বর্গ', series_l2:'প্যাটার্ন', series_d2:'ফিবোনাচ্চি, ঘন, মৌলিক', series_l3:'মাস্টার', series_d3:'মিশ্র নিয়ম',
+  rule:'নিয়ম', r_ap:'প্রতিবার {d} যোগ', r_gp:'প্রতিবার {r} দিয়ে গুণ', r_sq:'বর্গসংখ্যা', r_cube:'ঘনসংখ্যা', r_tri:'পার্থক্য প্রতি ধাপে {d} করে বাড়ছে', r_fib:'প্রতিটি পদ আগের দুই পদের যোগফল',
+  r_alt:'দুটি সিরিজ পর্যায়ক্রমে মিশানো', r_prime:'মৌলিক সংখ্যা', r_mul:'{m} দিয়ে গুণ, তারপর {c}', r_altop:'{a} যোগ, তারপর দ্বিগুণ, এভাবে চলছে', r_n2:'n² {c}', r_trin:'ত্রিভুজসংখ্যা', r_p2:'২ⁿ − ১'
+});
+MF.header('title', {});
+const PR = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41];
+const sgn = c => (c >= 0 ? '+ ' + MF.n(c) : '− ' + MF.n(-c));
+function g1() { // returns {terms, k, p}
+  const L = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  const a = MF.rnd(1, 15), d = MF.rnd(2, 9);
+  return MF.pick([
+    () => ({ t: L(6, i => a + i * d), k: 'ap', p: { d } }),
+    () => { const r = MF.rnd(2, 3), s = MF.rnd(1, 4); return { t: L(6, i => s * Math.pow(r, i)), k: 'gp', p: { r } }; },
+    () => { const s = MF.rnd(1, 6); return { t: L(6, i => (s + i) ** 2), k: 'sq', p: {} }; },
+    () => { const t0 = MF.rnd(1, 8), d0 = MF.rnd(1, 4), dd = MF.rnd(1, 3); let v = t0; return { t: L(6, i => { const r = v; v += d0 + i * dd; return r; }), k: 'tri', p: { d: dd } }; }
+  ])();
+}
+function g2() {
+  const L = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  return MF.pick([
+    () => { const d = MF.rnd(3, 9), a = d * 6 + MF.rnd(1, 9); return { t: L(6, i => a - i * d), k: 'ap', p: { d: '−' + MF.n(d) } }; },
+    () => { let a = MF.rnd(1, 4), b = MF.rnd(1, 5); return { t: L(6, i => { if (i === 0) return a; if (i === 1) return b; const c = a + b; a = b; b = c; return c; }).map((_, i, arr) => arr[i]), k: 'fib', p: {} }; },
+    () => { const s = MF.rnd(1, 4); return { t: L(6, i => (s + i) ** 3), k: 'cube', p: {} }; },
+    () => { const a = MF.rnd(1, 9), b = MF.rnd(1, 9), d1 = MF.rnd(2, 5), d2 = MF.rnd(2, 6); return { t: L(7, i => i % 2 ? b + d2 * (i >> 1) : a + d1 * (i >> 1)), k: 'alt', p: {} }; },
+    () => { const s = MF.rnd(0, 5); return { t: PR.slice(s, s + 6), k: 'prime', p: {} }; },
+    () => { const m = MF.rnd(2, 3), c = MF.pick([-1, 1, 2]), s = MF.rnd(1, 4); let v = s; return { t: L(6, i => { const r = v; v = v * m + c; return r; }), k: 'mul', p: { m: MF.n(m), c: sgn(c) } }; },
+    () => ({ t: L(6, i => (i + 1) * (i + 2) / 2), k: 'trin', p: {} })
+  ])();
+}
+function g3() {
+  const L = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  return MF.pick([
+    () => { const a = MF.rnd(1, 5); let v = MF.rnd(1, 4); return { t: L(7, i => { const r = v; v = i % 2 ? v * 2 : v + a; return r; }), k: 'altop', p: { a: MF.n(a) } }; },
+    () => { const c = MF.pick([-3, -2, 2, 3, 4, 5]); return { t: L(6, i => (i + 1) ** 2 + c), k: 'n2', p: { c: sgn(c) } }; },
+    () => { const m = MF.rnd(2, 3), c = MF.pick([-2, 3, 4, 5]), s = MF.rnd(1, 3); let v = s; return { t: L(6, i => { const r = v; v = v * m + c; return r; }), k: 'mul', p: { m: MF.n(m), c: sgn(c) } }; },
+    () => ({ t: L(6, i => Math.pow(2, i + 2) - 1), k: 'p2', p: {} }),
+    () => { const t0 = MF.rnd(2, 9), d0 = MF.rnd(2, 5), dd = MF.rnd(2, 4); let v = t0; return { t: L(7, i => { const r = v; v += d0 + i * dd; return r; }), k: 'tri', p: { d: MF.n(dd) } }; },
+    () => { let a = MF.rnd(2, 6), b = MF.rnd(3, 9); return { t: L(7, i => { if (i === 0) return a; if (i === 1) return b; const c = a + b; a = b; b = c; return c; }), k: 'fib', p: {} }; }
+  ])();
+}
+MF.quiz({
+  id: 'series', domain: 'reason', accent: 'var(--c-reason)', rounds: 10, lives: 3, limit: lv => 30000 + lv * 8000,
+  gen(lv) {
+    let s; do s = (lv === 1 ? g1 : lv === 2 ? g2 : g3)(); while (Math.max(...s.t) > 9999);
+    const blank = lv === 1 ? s.t.length - 1 : MF.rnd(Math.max(3, s.t.length - 4), s.t.length - 1), ans = s.t[blank];
+    return {
+      ans, min: 0,
+      html: () => '<div class="seq">' + s.t.map((v, i) => '<span class="' + (i === blank ? 'q' : '') + '">' + (i === blank ? '?' : MF.n(v)) + '</span>').join('') + '</div>',
+      why: () => MF.t('rule') + ': ' + MF.t('r_' + s.k, Object.fromEntries(Object.entries(s.p).map(([k, v]) => [k, typeof v === 'number' ? MF.n(v) : v])))
+    };
+  }
+});
+</script>
+</body>
+</html>

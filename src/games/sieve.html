@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d1a">
+<title>Number Sieve</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../core/shared.css">
+<style>
+:root{--cc:var(--c-num)}
+.qlv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.qlb{min-height:60px;border-radius:14px;background:var(--surf);border:1px solid var(--line);font-weight:800;padding:4px}
+.qlb small{display:block;font-size:.7rem;color:var(--mu);font-weight:600}
+.qlb[aria-pressed=true]{border-color:var(--cc);background:var(--surf2);box-shadow:0 0 14px color-mix(in srgb,var(--cc) 40%,transparent)}
+.task{font-size:1.25rem;font-weight:900;text-align:center;padding:var(--s3);border:2px solid var(--cc);border-radius:var(--r);background:var(--surf)}
+.task small{display:block;font-size:.85rem;color:var(--mu);font-weight:600;margin-top:2px}
+.ng{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:var(--s3) 0}
+.nb{min-height:64px;border-radius:16px;background:var(--surf2);border:2px solid var(--line);font-size:1.4rem;font-weight:900;transition:transform .1s,background .15s,border-color .15s}
+.nb:active{transform:scale(.94)} .nb.ok{background:#0f3a24;border-color:var(--ok);color:var(--ok)} .nb.no{background:#44121c;border-color:var(--bad)} .nb.ms{border-color:var(--warn);color:var(--warn)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div id="menu">
+    <div class="card"><h2 style="margin:0 0 6px" data-i="what"></h2><p class="mu" style="margin:0" data-i="how"></p></div>
+    <h3 style="color:var(--mu);font-size:1rem;margin:var(--s5) 0 0" data-i="pick"></h3>
+    <div class="qlv" id="lvls"></div>
+    <button class="btn" id="go" style="width:100%;margin-top:var(--s3)" data-i="start"></button>
+  </div>
+  <div id="play" hidden>
+    <div class="hud"><div class="chip"><b id="hR">1</b><span data-i="round"></span></div><div class="chip"><b id="hL">3</b><span data-i="lives"></span></div><div class="chip"><b id="hS">0</b><span data-i="score"></span></div></div>
+    <div class="bar"><i id="tb" style="width:100%;transition:none"></i></div>
+    <div class="task" id="task" aria-live="polite" style="margin-top:var(--s3)"></div>
+    <div class="ng" id="ng"></div>
+  </div>
+</div>
+<script src="../core/shared.js"></script>
+<script>
+MF.dict({
+  title:'Number Sieve', what:'Filter the numbers', how:'Tap every number that fits the rule. A wrong tap costs a life. Find them all before the time bar ends.',
+  pick:'Choose your level', start:'Start', l1:'Basics', d1:'Primes, multiples', l2:'Patterns', d2:'Squares, Fibonacci', l3:'Number sense', d3:'Remainders, divisors', left:'{n} left', done:'Rounds cleared: {a}/{b}', tap:'Tap all:',
+  p_prime:'prime numbers', p_m3:'multiples of 3', p_m4:'multiples of 4', p_m7:'multiples of 7', p_odd:'odd numbers greater than 10', p_sq:'perfect squares', p_fib:'Fibonacci numbers', p_m6:'divisible by both 2 and 3', p_ds9:'digit sum equals 9',
+  p_r2:'leave remainder 2 when divided by 5', p_cube:'perfect cubes', p_f36:'factors of 36', p_np:'composite and odd', p_pal:'palindromes', p_m3n4:'multiples of 3 but not of 2', h_prime:'only divisible by 1 and itself'
+}, {
+  title:'নাম্বার সিভ', what:'সংখ্যা ছেঁকে নাও', how:'নিয়মে মেলে এমন প্রতিটি সংখ্যায় ট্যাপ করো। ভুল ট্যাপে একটি জীবন যায়। সময় শেষের আগে সবগুলো খুঁজে বের করো।',
+  pick:'লেভেল বেছে নাও', start:'শুরু', l1:'মৌলিক', d1:'মৌলিক, গুণিতক', l2:'প্যাটার্ন', d2:'বর্গ, ফিবোনাচ্চি', l3:'সংখ্যাবোধ', d3:'ভাগশেষ, গুণনীয়ক', left:'বাকি {n}', done:'পার করা রাউন্ড: {a}/{b}', tap:'ট্যাপ করো:',
+  p_prime:'মৌলিক সংখ্যা', p_m3:'৩ এর গুণিতক', p_m4:'৪ এর গুণিতক', p_m7:'৭ এর গুণিতক', p_odd:'১০ এর চেয়ে বড় বিজোড় সংখ্যা', p_sq:'পূর্ণবর্গ সংখ্যা', p_fib:'ফিবোনাচ্চি সংখ্যা', p_m6:'২ ও ৩ দুটো দিয়েই বিভাজ্য', p_ds9:'অঙ্কগুলোর যোগফল ৯',
+  p_r2:'৫ দিয়ে ভাগে ভাগশেষ ২', p_cube:'পূর্ণঘন সংখ্যা', p_f36:'৩৬ এর গুণনীয়ক', p_np:'বিজোড় যৌগিক সংখ্যা', p_pal:'প্যালিনড্রোম (উল্টে একই)', p_m3n4:'৩ এর গুণিতক কিন্তু ২ এর নয়', h_prime:'শুধু ১ ও নিজে দিয়ে বিভাজ্য'
+});
+MF.header('title', {});
+const isP = n => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+const SQ = new Set([1, 4, 9, 16, 25, 36, 49, 64, 81, 100]), CU = new Set([1, 8, 27, 64, 125, 216]), FB = new Set([1, 2, 3, 5, 8, 13, 21, 34, 55, 89]);
+const ds = n => String(n).split('').reduce((s, c) => s + +c, 0);
+const RULES = {
+  1: [['p_prime', isP, [2, 40], 'h_prime'], ['p_m3', n => n % 3 === 0, [3, 45]], ['p_m4', n => n % 4 === 0, [4, 48]], ['p_m7', n => n % 7 === 0, [7, 70]], ['p_odd', n => n > 10 && n % 2, [3, 40]]],
+  2: [['p_sq', n => SQ.has(n), [1, 100]], ['p_fib', n => FB.has(n), [1, 90]], ['p_m6', n => n % 6 === 0, [6, 72]], ['p_ds9', n => ds(n) === 9, [9, 120]], ['p_prime', isP, [2, 80], 'h_prime']],
+  3: [['p_r2', n => n % 5 === 2, [2, 60]], ['p_cube', n => CU.has(n), [1, 230]], ['p_f36', n => 36 % n === 0, [1, 40]], ['p_np', n => n % 2 && n > 1 && !isP(n), [3, 80]], ['p_pal', n => String(n) === String(n).split('').reverse().join('') && n > 9, [10, 200]], ['p_m3n4', n => n % 3 === 0 && n % 2, [3, 70]]]
+};
+let sel = MF.S.lv_sieve || 1, R = null, tmr = null;
+function drawLv() {
+  MF.$('#lvls').innerHTML = [1, 2, 3].map(i => '<button class="qlb" aria-pressed="' + (i === sel) + '" data-l="' + i + '">' + MF.t('l' + i) + '<small>' + MF.t('d' + i) + '</small></button>').join('');
+  MF.$$('.qlb').forEach(b => b.onclick = () => { sel = +b.dataset.l; MF.tick(); drawLv(); });
+}
+drawLv(); MF.onLang = () => { drawLv(); if (R) task(); };
+MF.onBack = () => { if (R) { clearInterval(tmr); R = null; MF.$('#play').hidden = true; MF.$('#menu').hidden = false; return true; } return false; };
+MF.$('#go').onclick = start;
+function start() { MF.close(); MF.S.lv_sieve = sel; MF.save(); R = { r: 0, lives: 3, ok: 0, score: 0 }; MF.$('#menu').hidden = true; MF.$('#play').hidden = false; next(); }
+function task() { const left = R.tg.size - R.found.size; MF.$('#task').innerHTML = MF.t('tap') + ' ' + MF.t(R.rule[0]) + (R.rule[3] ? '<small>' + MF.t(R.rule[3]) + '</small>' : '') + '<small>' + MF.t('left', { n: MF.n(left) }) + '</small>'; }
+function next() {
+  R.r++; if (R.r > 6 || R.lives <= 0) return end();
+  const rule = MF.pick(RULES[sel]), [lo, hi] = rule[2], all = []; for (let n = lo; n <= hi; n++) all.push(n);
+  const yes = MF.shuffle(all.filter(rule[1])), no = MF.shuffle(all.filter(n => !rule[1](n))), cnt = 20, k = Math.min(yes.length, MF.rnd(4, 7));
+  R.rule = rule; R.tg = new Set(yes.slice(0, k)); R.cells = MF.shuffle(yes.slice(0, k).concat(no.slice(0, cnt - k))); R.found = new Set(); R.t0 = performance.now(); R.done = false;
+  MF.$('#hR').textContent = MF.n(R.r) + '/' + MF.n(6); MF.$('#hL').textContent = MF.n(R.lives); MF.$('#hS').textContent = MF.n(R.score);
+  MF.$('#ng').innerHTML = R.cells.map(n => '<button class="nb" data-n="' + n + '">' + MF.n(n) + '</button>').join(''); MF.$$('.nb').forEach(b => b.onclick = () => tap(b)); task();
+  const lim = 22000 + (3 - sel) * 4000; clearInterval(tmr);
+  tmr = setInterval(() => { const f = 1 - (performance.now() - R.t0) / lim; MF.$('#tb').style.width = Math.max(0, f * 100) + '%'; if (f <= 0) { clearInterval(tmr); fin(false); } }, 100);
+}
+function tap(b) {
+  if (!R || R.done || b.classList.contains('ok')) return; const n = +b.dataset.n;
+  if (R.tg.has(n)) { b.classList.add('ok'); R.found.add(n); MF.tick(); task(); if (R.found.size === R.tg.size) fin(true); }
+  else { b.classList.add('no', 'shake'); R.lives--; R.score = Math.max(0, R.score - 20); MF.bad(); MF.$('#hL').textContent = MF.n(R.lives); setTimeout(() => b.classList.remove('no', 'shake'), 500); if (R.lives <= 0) fin(false); }
+}
+function fin(ok) {
+  if (R.done) return; R.done = true; clearInterval(tmr);
+  if (ok) { R.ok++; R.score += 100 + Math.round(Math.max(0, 22 - (performance.now() - R.t0) / 1000) * 3); MF.ok(); }
+  else { if (R.lives > 0) { R.lives--; MF.bad(); } MF.$$('.nb').forEach(b => { if (R.tg.has(+b.dataset.n) && !b.classList.contains('ok')) b.classList.add('ms'); }); }
+  MF.$('#hL').textContent = MF.n(R.lives); MF.$('#hS').textContent = MF.n(R.score);
+  setTimeout(() => { if (R) next(); }, ok ? 700 : 1800);
+}
+function end() {
+  const r = R; R = null; clearInterval(tmr); const sc = r.ok / 6;
+  if (sc >= .85 && sel < 3) { sel++; MF.S.lv_sieve = sel; MF.save(); }
+  MF.result('sieve', 'num', sc, [MF.t('done', { a: MF.n(r.ok), b: MF.n(6) })], () => { drawLv(); start(); });
+}
+</script>
+</body>
+</html>

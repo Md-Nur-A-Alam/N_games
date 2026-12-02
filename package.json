@@ -1,0 +1,19 @@
+{
+  "name": "n-games",
+  "version": "1.0.0",
+  "private": true,
+  "description": "N_Games - offline bilingual brain and math games",
+  "scripts": {
+    "web": "node build-web.js",
+    "sync": "node build-web.js && cap sync android",
+    "serve": "node serve.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/app": "^6.0.3",
+    "@capacitor/core": "^6.2.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.4"
+  }
+}

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d1a">
+<title>Orbit Echo</title>
+<link rel="stylesheet" href="../core/shared.css">
+<style>
+:root{--cc:var(--c-mem)}
+.lvls{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s2);margin:var(--s3) 0}
+.lvb{min-height:56px;border-radius:14px;background:var(--surf);border:1px solid var(--line);font-weight:800;font-size:1.1rem}
+.lvb small{display:block;font-size:.65rem;color:var(--mu);font-weight:600}
+.lvb[aria-pressed=true]{border-color:var(--cc);background:#0e3a48}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3);width:min(86vw,340px);margin:var(--s4) auto}
+.cell{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--surf2),var(--surf));border:2px solid var(--line);display:grid;place-items:center;transition:background .12s,transform .12s,box-shadow .12s}
+.cell svg{width:52%;height:52%;opacity:0;transition:opacity .1s}
+.cell.on{transform:scale(1.07);box-shadow:0 0 28px var(--glow);border-color:var(--glow);background:radial-gradient(circle at 35% 30%,var(--glow),color-mix(in srgb,var(--glow) 55%,#000))}
+.cell.on svg{opacity:1;fill:#04101f}
+.resp{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--s3)}
+.rb{min-height:64px;border-radius:18px;font-weight:800;background:var(--surf);border:2px solid var(--line);transition:transform .1s,background .15s,border-color .15s}
+.rb:active{transform:scale(.96)}
+.rb.hit{background:#0f3a24;border-color:var(--ok)} .rb.miss{background:#44121c;border-color:var(--bad)} .rb.set{border-color:var(--cc);background:#0e3a48}
+.ring{height:6px;background:var(--surf);border-radius:9px;overflow:hidden;margin:var(--s2) auto;width:min(86vw,340px)}
+.ring i{display:block;height:100%;background:var(--cc);width:100%;transform-origin:left}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div id="menu">
+    <div class="card">
+      <h2 style="margin:0 0 6px" data-i="what"></h2>
+      <p class="mu" style="margin:0" data-i="how"></p>
+    </div>
+    <h3 style="color:var(--mu);font-size:1rem;margin:var(--s5) 0 0" data-i="pick"></h3>
+    <div class="lvls" id="lvls" role="group"></div>
+    <p class="mu center" id="ldesc" style="min-height:3em"></p>
+    <button class="btn" id="go" style="width:100%" data-i="start"></button>
+  </div>
+  <div id="play" hidden>
+    <div class="hud"><div class="chip"><b id="hT">0</b><span data-i="round"></span></div><div class="chip"><b id="hN"></b><span>N-back</span></div><div class="chip"><b id="hS">0</b><span data-i="score"></span></div></div>
+    <p class="center" id="msg" style="min-height:1.6em;margin:0;font-weight:700" aria-live="polite"></p>
+    <div class="board" id="board"></div>
+    <div class="ring"><i id="ringi"></i></div>
+    <div class="resp" id="resp"></div>
+  </div>
+</div>
+<script src="../core/shared.js"></script>
+<script>
+MF.dict({
+  title:'Orbit Echo', what:'Remember the orbit', how:'A light jumps around the 3×3 ring. Tap MATCH when the light is in the same spot as N steps ago. In dual levels, also tap COLOR when the shape matches N steps ago.',
+  pick:'Choose your level', pos:'Same place', col:'Same shape', msg0:'Memorise… no tapping yet', msg1:'Is it the same as {n} ago?', hit:'Hits', fa:'False taps', miss:'Missed',
+  l1:'1-back · place', l2:'2-back · place', l3:'2-back · place + shape', l4:'3-back · place', l5:'3-back · place + shape', acc:'Accuracy: {a}%', next:'Next level unlocked!'
+}, {
+  title:'অরবিট ইকো', what:'অরবিট মনে রাখো', how:'৩×৩ বৃত্তে একটি আলো লাফায়। N ধাপ আগে আলো যেখানে ছিল, এখনো সেখানে হলে "একই জায়গা" চাপো। ডুয়াল লেভেলে আকৃতি মিললে "একই আকৃতি" চাপো।',
+  pick:'লেভেল বেছে নাও', pos:'একই জায়গা', col:'একই আকৃতি', msg0:'মনে রাখো… এখনই চাপার দরকার নেই', msg1:'{n} ধাপ আগের মতো কি?', hit:'সঠিক', fa:'ভুল চাপ', miss:'বাদ গেছে',
+  l1:'১-ব্যাক · জায়গা', l2:'২-ব্যাক · জায়গা', l3:'২-ব্যাক · জায়গা + আকৃতি', l4:'৩-ব্যাক · জায়গা', l5:'৩-ব্যাক · জায়গা + আকৃতি', acc:'নির্ভুলতা: {a}%', next:'পরের লেভেল খুলেছে!'
+});
+const LV = [null, { n: 1, d: 0 }, { n: 2, d: 0 }, { n: 2, d: 1 }, { n: 3, d: 0 }, { n: 3, d: 1 }];
+const COLS = ['#22d3ee', '#f472b6', '#fbbf24', '#4ade80'];
+const SH = ['<circle cx="12" cy="12" r="8"/>', '<path d="M12 3l9 9-9 9-9-9z"/>', '<path d="M12 3l10 17H2z"/>', '<rect x="4" y="4" width="16" height="16" rx="2"/>'];
+let sel = MF.S.echoL || 1, run = null, timers = [];
+
+MF.header('title', {});
+function drawLv() {
+  MF.$('#lvls').innerHTML = [1, 2, 3, 4, 5].map(i => '<button class="lvb" aria-pressed="' + (i === sel) + '" data-l="' + i + '">' + MF.n(i) + '<small>' + (LV[i].d ? '2×' : '1×') + '</small></button>').join('');
+  MF.$$('.lvb').forEach(b => b.onclick = () => { sel = +b.dataset.l; MF.tick(); drawLv(); });
+  MF.$('#ldesc').textContent = MF.t('l' + sel);
+}
+MF.onLang = () => { drawLv(); if (run) setResp(); };
+drawLv();
+
+function setResp() {
+  const L = LV[sel];
+  MF.$('#resp').innerHTML = '<button class="rb" id="bp">' + MF.t('pos') + '</button>' + (L.d ? '<button class="rb" id="bc">' + MF.t('col') + '</button>' : '');
+  MF.$('#bp').onclick = () => press('p'); if (L.d) MF.$('#bc').onclick = () => press('c');
+  MF.$('#hN').textContent = MF.n(L.n);
+}
+const clear = () => { timers.forEach(clearTimeout); timers = []; };
+MF.onBack = () => { if (run) { clear(); run = null; MF.$('#play').hidden = true; MF.$('#menu').hidden = false; return true; } return false; };
+
+MF.$('#go').onclick = () => start();
+function start() {
+  MF.close(); clear();
+  const L = LV[sel], N = 20 + L.n, seq = [];
+  for (let i = 0; i < N; i++) {
+    let p, c;
+    if (i >= L.n && Math.random() < .3) p = seq[i - L.n].p; else { do p = MF.rnd(0, 8); while (i >= L.n && p === seq[i - L.n].p); }
+    if (i >= L.n && L.d && Math.random() < .3) c = seq[i - L.n].c; else { do c = MF.rnd(0, 3); while (i >= L.n && c === seq[i - L.n].c); }
+    if (!L.d) c = 0;
+    seq.push({ p, c });
+  }
+  run = { L, seq, i: -1, resp: { p: 0, c: 0 }, st: { p: { h: 0, m: 0, f: 0, cr: 0 }, c: { h: 0, m: 0, f: 0, cr: 0 } }, score: 0 };
+  MF.$('#menu').hidden = true; MF.$('#play').hidden = false;
+  MF.$('#board').innerHTML = Array.from({ length: 9 }, (_, i) => '<div class="cell" id="c' + i + '"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></div>').join('');
+  setResp(); MF.$('#hS').textContent = MF.n(0);
+  timers.push(setTimeout(step, 600));
+}
+const T = 2400;
+function step() {
+  if (!run) return;
+  const r = run; r.i++;
+  if (r.i >= r.seq.length) return end();
+  r.resp = { p: 0, c: 0 };
+  MF.$$('.rb').forEach(b => b.className = 'rb');
+  const s = r.seq[r.i];
+  MF.$('#hT').textContent = MF.n(r.i + 1) + '/' + MF.n(r.seq.length);
+  MF.$('#msg').textContent = r.i < r.L.n ? MF.t('msg0') : MF.t('msg1', { n: MF.n(r.L.n) });
+  const cell = MF.$('#c' + s.p); cell.style.setProperty('--glow', COLS[s.c]);
+  cell.querySelector('svg').innerHTML = SH[s.c]; cell.classList.add('on'); MF.beep(300 + s.p * 40, .1, 'sine', .05);
+  const ri = MF.$('#ringi'); ri.style.transition = 'none'; ri.style.transform = 'scaleX(1)'; ri.offsetWidth; ri.style.transition = 'transform ' + T + 'ms linear'; ri.style.transform = 'scaleX(0)';
+  timers.push(setTimeout(() => cell.classList.remove('on'), 1000));
+  timers.push(setTimeout(judge, T - 50));
+  timers.push(setTimeout(step, T));
+}
+function press(k) {
+  if (!run || run.i < 0 || run.resp[k]) return;
+  run.resp[k] = 1; MF.$(k === 'p' ? '#bp' : '#bc').classList.add('set'); MF.tick();
+}
+function judge() {
+  const r = run; if (!r) return;
+  const i = r.i, s = r.seq[i];
+  [['p', '#bp'], ['c', '#bc']].forEach(([k, id]) => {
+    if (k === 'c' && !r.L.d) return;
+    const real = i >= r.L.n && s[k] === r.seq[i - r.L.n][k]; const said = r.resp[k]; const st = r.st[k], b = MF.$(id);
+    if (i < r.L.n) { if (said) { b.classList.add('miss'); } return; }
+    if (real && said) { st.h++; b.className = 'rb hit'; r.score += 10; }
+    else if (real && !said) { st.m++; b.className = 'rb miss'; }
+    else if (!real && said) { st.f++; b.className = 'rb miss'; r.score = Math.max(0, r.score - 5); }
+    else st.cr++;
+  });
+  MF.$('#hS').textContent = MF.n(r.score);
+  if (MF.$$('.rb.hit').length) MF.ok(); else if (MF.$$('.rb.miss').length) MF.bad();
+}
+function end() {
+  const r = run; run = null; clear();
+  const acc = k => { const s = r.st[k], P = s.h + s.m, Nn = s.f + s.cr; return ((P ? s.h / P : 1) + (Nn ? s.cr / Nn : 1)) / 2; };
+  const sc = r.L.d ? (acc('p') + acc('c')) / 2 : acc('p');
+  const hits = r.st.p.h + r.st.c.h, fa = r.st.p.f + r.st.c.f, miss = r.st.p.m + r.st.c.m;
+  const lines = [MF.t('acc', { a: MF.n(Math.round(sc * 100)) }), MF.t('hit') + ': ' + MF.n(hits) + ' · ' + MF.t('miss') + ': ' + MF.n(miss) + ' · ' + MF.t('fa') + ': ' + MF.n(fa)];
+  if (sc >= .85 && sel < 5) { sel++; MF.S.echoL = sel; MF.save(); lines.push(MF.t('next')); }
+  MF.result('echo', 'mem', sc, lines, () => { drawLv(); start(); });
+}
+document.addEventListener('keydown', e => { if (e.key === 'a' || e.key === 'A') press('p'); if (e.key === 'l' || e.key === 'L') press('c'); });
+</script>
+</body>
+</html>

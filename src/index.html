@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d1a">
+<title>N_Games</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="core/shared.css">
+<style>
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.logo{width:44px;height:44px;object-fit:contain}
+.brand b{font-size:1.3rem;letter-spacing:.3px}
+.prof{display:grid;grid-template-columns:132px 1fr;gap:var(--s3);align-items:center;margin-bottom:var(--s4)}
+.lv{font-size:2rem;font-weight:900;line-height:1;background:linear-gradient(90deg,var(--c-mem),var(--c-flex));-webkit-background-clip:text;background-clip:text;color:transparent}
+.fire{display:inline-flex;gap:4px;align-items:center;color:var(--warn);font-weight:800}
+.fire svg{width:20px;height:20px;fill:var(--warn)}
+h3{margin:var(--s5) 0 var(--s2);font-size:1rem;color:var(--mu);font-weight:700;letter-spacing:.4px}
+.work{display:flex;gap:var(--s2)}
+.wk{flex:1;min-height:76px;border-radius:16px;background:var(--surf);border:1px solid var(--line);padding:10px 6px;text-align:center;font-size:.82rem;font-weight:700;position:relative}
+.wk.done{border-color:var(--ok);background:#0f2a22}
+.wk.done::after{content:"";position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23052e16' stroke-width='3.500' stroke-linecap='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/12px no-repeat}
+.wk svg{width:28px;height:28px;display:block;margin:0 auto 4px}
+.grid{display:grid;gap:var(--s3)}
+.g{display:flex;gap:var(--s3);align-items:center;text-align:left;width:100%;min-height:84px;padding:var(--s3);border-radius:var(--r);background:linear-gradient(180deg,var(--surf2),var(--surf));
+  border:1px solid var(--line);border-left:5px solid var(--cc);transition:transform .12s,border-color .2s}
+.g:active{transform:scale(.98)}
+.gi{width:56px;height:56px;border-radius:16px;background:color-mix(in srgb,var(--cc) 18%,transparent);display:grid;place-items:center;flex:none}
+.gi svg{width:32px;height:32px;stroke:var(--cc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.g b{display:block;font-size:1.05rem} .g small{display:block;color:var(--mu);font-size:.85rem;line-height:1.35}
+.tag{display:inline-block;font-size:.72rem;font-weight:800;color:var(--cc);margin-top:2px;letter-spacing:.3px}
+.bst{margin-left:auto;text-align:center;font-size:.72rem;color:var(--mu);flex:none;min-width:44px} .bst b{font-size:1.1rem;color:var(--tx)}
+.fact{font-size:.9rem;color:var(--mu);border-left:3px solid var(--c-reason);padding-left:var(--s3)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:.72rem;margin-top:4px}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+</style>
+</head>
+<body data-hub="1">
+<div class="wrap" id="app">
+  <div class="top">
+    <div class="brand"><img class="logo" src="assets/logo-96.png" alt="" width="44" height="44"><b>N_Games</b></div>
+    <a class="ib" href="about.html" data-ia="about" style="text-decoration:none"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500h.01"/></svg></a><button class="ib" id="mfSnd"></button><button class="pill" id="mfLang"></button>
+  </div>
+
+  <div class="card prof">
+    <div><svg id="radar" viewBox="-70 -70 140 140" role="img" aria-label="Brain profile"></svg></div>
+    <div>
+      <div class="mu" style="font-size:.8rem" data-i="lvl"></div>
+      <div class="lv" id="lv">1</div>
+      <div class="bar" style="margin:8px 0"><i id="xpb"></i></div>
+      <div class="row" style="justify-content:space-between"><span class="mu" style="font-size:.8rem" id="xpt"></span><span class="fire" id="fire"></span></div>
+    </div>
+  </div>
+  <div class="leg" id="leg"></div>
+
+  <h3 data-i="today"></h3>
+  <div class="work" id="work"></div>
+  <p class="fact" id="fact"></p>
+
+  <h3 data-i="games"></h3>
+  <div class="grid" id="games"></div>
+  <h3 data-i="mathlab"></h3>
+  <div class="grid" id="maths"></div>
+  <p class="center mu" style="font-size:.85rem;margin-top:var(--s5)" id="by"></p>
+  <p class="mu center" style="font-size:.78rem;margin-top:var(--s5)" data-i="offline"></p>
+</div>
+
+<script src="core/shared.js"></script>
+<script src="core/profile.js"></script>
+<script>
+const G = [
+  { id:'echo',   file:'games/echo.html',     d:'mem',    ico:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/><circle cx="19" cy="7" r="1.500"/>' },
+  { id:'shift',  file:'games/shift.html',    d:'flex',   ico:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>' },
+  { id:'scales', file:'games/scales.html',   d:'num',    ico:'<path d="M12 4v16M6 20h12M4 8h16M4 8l-2 6a3 3 0 006 0zM20 8l-2 6a3 3 0 006 0z" transform="translate(-1 0)"/>' },
+  { id:'mirror', file:'games/mirror.html',   d:'spatial',ico:'<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 6H4v6h5zM15 12h5v6h-5z"/>' },
+  { id:'code',   file:'games/code.html',     d:'reason', ico:'<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v2"/>' },
+  { id:'series', file:'games/series.html', d:'reason', m:1, ico:'<path d="M3 17l5-5 4 3 8-9"/><circle cx="20" cy="6" r="1.500"/>' },
+  { id:'func',   file:'games/func.html',   d:'num',    m:1, ico:'<rect x="3" y="8" width="18" height="8" rx="2"/><path d="M1 12h2M21 12h2M9 12l2 2 3-4"/>' },
+  { id:'geo',    file:'games/geo.html',    d:'spatial',m:1, ico:'<path d="M12 3l9 16H3z"/><path d="M12 3v16"/>' },
+  { id:'sets',   file:'games/sets.html',   d:'reason', m:1, ico:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>' },
+  { id:'sieve',  file:'games/sieve.html',  d:'num',    m:1, ico:'<path d="M4 5h16l-6 8v6l-4-2v-4z"/>' },
+  { id:'voltgrid',file:'games/voltgrid/index.html',d:'num',    ico:'<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>' }
+];
+const COL = { mem:'var(--c-mem)', flex:'var(--c-flex)', reason:'var(--c-reason)', spatial:'var(--c-spatial)', num:'var(--c-num)' };
+MF.dict({
+  lvl:'BRAIN LEVEL', today:"TODAY'S WORKOUT", games:'BRAIN GAMES', mathlab:'MATHS LAB', about:'About', by:'Developed by {n}', offline:'Works fully offline · Train 10 minutes a day',
+  mem:'Memory', flex:'Flexibility', reason:'Reasoning', spatial:'Spatial', num:'Numeracy',
+  n_echo:'Orbit Echo', s_echo:'Spot what you saw N steps ago. The classic working-memory workout.',
+  n_shift:'Rule Shift', s_shift:'A hidden rule keeps changing. Work it out from feedback, then adapt fast.',
+  n_scales:'Scale Logic', s_scales:'Balanced scales hide secret weights. Deduce them, then solve the last one.',
+  n_mirror:'Mirror Mind', s_mirror:'Rotate shapes in your head. Which one is the same, not a mirror image?',
+  n_code:'Code Cracker', s_code:'Every clue is true. Combine them to crack the secret code.',
+  n_series:'Series Sniper', s_series:'Spot the pattern and name the missing term.',
+  n_func:'Function Machine', s_func:'Crack the rule f, then use it, chain it, invert it.',
+  n_geo:'Geometry Lab', s_geo:'Angles, polygons, circles, areas and Pythagoras.',
+  n_sets:'Venn Shade', s_sets:'Shade the regions of a Venn diagram for a set expression.',
+  n_sieve:'Number Sieve', s_sieve:'Filter primes, squares, multiples and more against the clock.',
+  n_voltgrid:'VoltGrid', s_voltgrid:'Sum puzzles + circuit wires on a flip-tile board.',
+  best:'best', streakd:'{n} day streak', xp:'{a} / {b} XP',
+  f0:'Spacing practice over several days beats one long session for memory.',
+  f1:'Switching between rules trains cognitive flexibility, a key part of creativity.',
+  f2:'Short sessions of focused effort beat long distracted ones. Try 10 minutes.',
+  f3:'Mental rotation skill improves with practice, at any age.',
+  f4:'Sleep is when your brain stores what you practised today.',
+  f5:'Mistakes you notice and fix teach your brain more than easy wins.',
+  f6:'Explaining your reasoning aloud to a friend deepens understanding.'
+}, {
+  lvl:'ব্রেন লেভেল', today:'আজকের ওয়ার্কআউট', games:'ব্রেন গেম', mathlab:'ম্যাথ ল্যাব', about:'পরিচিতি', by:'ডেভেলপার: {n}', offline:'সম্পূর্ণ অফলাইনে চলে · রোজ ১০ মিনিট অনুশীলন করো',
+  mem:'স্মৃতি', flex:'নমনীয়তা', reason:'যুক্তি', spatial:'স্থানিক', num:'সংখ্যাবোধ',
+  n_echo:'অরবিট ইকো', s_echo:'N ধাপ আগে কী দেখেছিলে তা ধরো। কর্মস্মৃতির সেরা ব্যায়াম।',
+  n_shift:'রুল শিফট', s_shift:'গোপন নিয়ম বারবার বদলায়। ফিডব্যাক থেকে বুঝে দ্রুত মানিয়ে নাও।',
+  n_scales:'স্কেল লজিক', s_scales:'সমান দাঁড়িপাল্লায় লুকানো ওজন। হিসাব করে বের করো, তারপর শেষ প্রশ্ন।',
+  n_mirror:'মিরর মাইন্ড', s_mirror:'মনে মনে আকৃতি ঘোরাও। কোনটা শুধু ঘোরানো, উল্টো প্রতিবিম্ব নয়?',
+  n_code:'কোড ক্র্যাকার', s_code:'প্রতিটি সূত্র সত্যি। সব মিলিয়ে গোপন কোড বের করো।',
+  n_series:'সিরিজ স্নাইপার', s_series:'প্যাটার্ন ধরে হারানো সংখ্যাটি বলো।',
+  n_func:'ফাংশন মেশিন', s_func:'নিয়ম f বের করো, তারপর কাজে লাগাও, জোড়া দাও, উল্টাও।',
+  n_geo:'জ্যামিতি ল্যাব', s_geo:'কোণ, বহুভুজ, বৃত্ত, ক্ষেত্রফল ও পিথাগোরাস।',
+  n_sets:'ভেন শেড', s_sets:'সেট-রাশি অনুযায়ী ভেন চিত্রের অংশ শেড করো।',
+  n_sieve:'নাম্বার সিভ', s_sieve:'সময়ের সাথে পাল্লা দিয়ে মৌলিক, বর্গ, গুণিতক ছেঁকে নাও।',
+  n_voltgrid:'ভোল্টগ্রিড', s_voltgrid:'যোগফল ধাঁধা আর সার্কিট তার, উল্টানো টাইলের বোর্ডে।',
+  best:'সেরা', streakd:'{n} দিনের ধারা', xp:'{a} / {b} XP',
+  f0:'একদিনে লম্বা সেশনের চেয়ে কয়েকদিন ভাগ করে অনুশীলন স্মৃতির জন্য ভালো।',
+  f1:'নিয়ম বদলে বদলে ভাবা মানসিক নমনীয়তা বাড়ায়, সৃজনশীলতার মূল ভিত্তি।',
+  f2:'দীর্ঘ অমনোযোগী সময়ের চেয়ে অল্প মনোযোগী সময় ভালো। ১০ মিনিটই যথেষ্ট।',
+  f3:'মনে মনে আকৃতি ঘোরানোর দক্ষতা অনুশীলনে যেকোনো বয়সে বাড়ে।',
+  f4:'ঘুমের সময় মস্তিষ্ক দিনের অনুশীলন গুছিয়ে সংরক্ষণ করে।',
+  f5:'ভুল ধরে শুধরে নেওয়া সহজ জয়ের চেয়ে বেশি শেখায়।',
+  f6:'বন্ধুকে জোরে ব্যাখ্যা করলে বোঝা আরও গভীর হয়।'
+});
+
+const seedDay = () => { const d = new Date(); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
+function daily() { // 3 distinct games, rotating by date
+  let s = seedDay(), a = G.slice();
+  const r = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(0, 3);
+}
+function glyph(g) { return '<svg viewBox="0 0 24 24" aria-hidden="true" style="stroke:' + COL[g.d] + ';fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">' + g.ico + '</svg>'; }
+
+function radar() {
+  const D = MF.DOMAINS, R = 54; let g = '';
+  const pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [Math.cos(a) * R * v, Math.sin(a) * R * v]; };
+  [.33, .66, 1].forEach(k => { g += '<polygon points="' + D.map((_, i) => pt(i, k).join(',')).join(' ') + '" fill="none" stroke="#2a3d6b" stroke-width=".8"/>'; });
+  D.forEach((d, i) => { const [x, y] = pt(i, 1); g += '<line x1="0" y1="0" x2="' + x + '" y2="' + y + '" stroke="#2a3d6b" stroke-width=".6"/>'; });
+  const pts = D.map((d, i) => pt(i, Math.max(.06, (MF.S.skill[d] || 0) / 100)).join(',')).join(' ');
+  g += '<polygon points="' + pts + '" fill="#22d3ee33" stroke="#22d3ee" stroke-width="1.800" stroke-linejoin="round"/>';
+  D.forEach((d, i) => { const [x, y] = pt(i, Math.max(.06, (MF.S.skill[d] || 0) / 100)); g += '<circle cx="' + x + '" cy="' + y + '" r="3.500" fill="' + COL[d].replace('var(', '').replace(')', '') + '"/>'; });
+  const el = MF.$('#radar'); el.innerHTML = g;
+  D.forEach((d, i) => { const c = getComputedStyle(document.documentElement).getPropertyValue(COL[d].slice(4, -1)); el.querySelectorAll('circle')[i].setAttribute('fill', c.trim()); });
+  MF.$('#leg').innerHTML = D.map(d => '<span><i style="background:' + COL[d] + '"></i>' + MF.t(d) + ' ' + MF.n(MF.S.skill[d] || 0) + '</span>').join('');
+}
+
+function render() {
+  MF.applyLang();
+  const lvl = MF.level(), a = Math.pow(lvl - 1, 2) * 60, b = Math.pow(lvl, 2) * 60;
+  MF.$('#lv').textContent = MF.n(lvl);
+  MF.$('#xpb').style.width = Math.round((MF.S.xp - a) / (b - a) * 100) + '%';
+  MF.$('#xpt').textContent = MF.t('xp', { a: MF.n(MF.S.xp), b: MF.n(b) });
+  const st = MF.streak();
+  MF.$('#fire').innerHTML = st ? MF.svg('flame') + MF.t('streakd', { n: MF.n(st) }) : '';
+  radar();
+  MF.$('#work').innerHTML = daily().map(g => '<button class="wk' + (MF.playedToday(g.id) ? ' done' : '') + '" onclick="location.href=\'' + g.file + '\'" style="color:' + COL[g.d] + '">' + glyph(g) + '<span style="color:var(--tx)">' + MF.t('n_' + g.id) + '</span></button>').join('');
+  MF.$('#fact').textContent = MF.t('f' + (seedDay() % 7));
+  const card = g => '<button class="g" style="--cc:' + COL[g.d] + '" onclick="location.href=\'' + g.file + '\'"><span class="gi">' + glyph(g) + '</span><span><b>' + MF.t('n_' + g.id) + '</b><span class="tag">' + MF.t(g.d).toUpperCase() + '</span><small>' + MF.t('s_' + g.id) + '</small></span>' +
+    '<span class="bst"><b>' + MF.n(MF.S.best[g.id] || 0) + '</b><br>' + MF.t('best') + '</span></button>';
+  MF.$('#games').innerHTML = G.filter(g => !g.m).map(card).join(''); MF.$('#maths').innerHTML = G.filter(g => g.m).map(card).join('');
+  MF.$('#by').textContent = MF.t('by', { n: window.N_PROFILE.developer.name });
+}
+MF.onLang = render;
+document.addEventListener('DOMContentLoaded', () => {
+  MF.$('#mfSnd').onclick = () => { MF.S.snd = MF.S.snd ? 0 : 1; MF.save(); MF.applyLang(); MF.tick(); };
+  MF.$('#mfLang').onclick = () => MF.setLang(MF.lang === 'bn' ? 'en' : 'bn');
+  render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d1a">
+<title>About N_Games</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="core/shared.css">
+<style>
+.hero{text-align:center;padding:var(--s5) var(--s4)} .hero img{width:96px;height:96px}
+.hero h2{margin:var(--s2) 0 0;font-size:1.6rem} .ver{display:inline-block;margin-top:6px;padding:2px 12px;border-radius:99px;border:1px solid var(--line);color:var(--mu);font-size:.8rem}
+.dev{display:flex;gap:var(--s4);align-items:center}
+.av{width:72px;height:72px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:1.6rem;font-weight:900;color:#04101f;background:linear-gradient(135deg,var(--c-mem),var(--c-flex))}
+.dev b{font-size:1.15rem} .lk{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.lk a{min-height:48px;display:inline-flex;align-items:center;padding:0 18px;border-radius:14px;background:var(--surf);border:1px solid var(--line);color:var(--tx);text-decoration:none;font-weight:700}
+h3{margin:var(--s5) 0 var(--s2);font-size:1rem;color:var(--mu)} ul{margin:0;padding-left:20px} li{margin:6px 0}
+</style>
+</head>
+<body data-back="custom">
+<div class="wrap" id="app">
+  <div class="top"><a class="ib" id="bk" href="index.html" data-ia="back" style="text-decoration:none"></a><h1 data-i="about"></h1><button class="ib" id="mfSnd"></button><button class="pill" id="mfLang"></button></div>
+  <div class="card hero"><img src="assets/logo-512.png" alt="N_Games logo" width="96" height="96"><h2 id="an"></h2><span class="ver" id="av"></span><p class="mu" data-i="tag"></p></div>
+  <h3 data-i="devh"></h3>
+  <div class="card"><div class="dev"><div class="av" id="ini" aria-hidden="true"></div><div><b id="dn"></b><div class="mu" id="dr"></div></div></div><p id="db"></p><div class="lk" id="lk"></div></div>
+  <h3 data-i="insideh"></h3>
+  <div class="card"><ul><li data-i="i1"></li><li data-i="i2"></li><li data-i="i3"></li><li data-i="i4"></li></ul></div>
+  <h3 data-i="privh"></h3>
+  <div class="card"><p style="margin:0" data-i="priv"></p></div>
+</div>
+<script src="core/shared.js"></script>
+<script src="core/profile.js"></script>
+<script>
+MF.dict({
+  about:'About', tag:'Offline brain and maths games for ages 10 to 30, in English and Bangla.', devh:'DEVELOPER', insideh:'WHAT IS INSIDE', privh:'PRIVACY',
+  i1:'Brain games: memory, flexibility, spatial reasoning, deduction and circuits.', i2:'Maths Lab: series, functions, geometry, sets and number theory.', i3:'Adaptive levels that rise when you score well.', i4:'A daily workout, XP, streaks and a five-skill brain profile.',
+  priv:'Everything stays on your device. No account, no ads, no tracking, and no internet needed.', ver:'Version {v}'
+}, {
+  about:'পরিচিতি', tag:'১০ থেকে ৩০ বছর বয়সীদের জন্য অফলাইন ব্রেন ও গণিতের গেম, বাংলা ও ইংরেজিতে।', devh:'ডেভেলপার', insideh:'ভেতরে যা আছে', privh:'গোপনীয়তা',
+  i1:'ব্রেন গেম: স্মৃতি, নমনীয়তা, স্থানিক যুক্তি, অনুমান ও সার্কিট।', i2:'ম্যাথ ল্যাব: সিরিজ, ফাংশন, জ্যামিতি, সেট ও সংখ্যাতত্ত্ব।', i3:'ভালো করলে লেভেল নিজে থেকে বাড়ে।', i4:'দৈনিক ওয়ার্কআউট, XP, ধারাবাহিকতা ও পাঁচ দক্ষতার ব্রেন প্রোফাইল।',
+  priv:'সবকিছু তোমার ফোনেই থাকে। কোনো অ্যাকাউন্ট, বিজ্ঞাপন বা ট্র্যাকিং নেই, ইন্টারনেটও লাগে না।', ver:'সংস্করণ {v}'
+});
+const P = window.N_PROFILE, d = P.developer;
+function render() {
+  MF.applyLang(); MF.$('#bk').innerHTML = MF.svg('back'); const L = MF.lang;
+  MF.$('#an').textContent = P.app; MF.$('#av').textContent = MF.t('ver', { v: MF.n(P.version) });
+  MF.$('#dn').textContent = d.name; MF.$('#dr').textContent = d.role[L]; MF.$('#db').textContent = d.bio[L];
+  MF.$('#ini').textContent = d.name.split(' ').filter(w => w.length > 1).map(w => w[0]).slice(0, 2).join('');
+  MF.$('#lk').innerHTML = d.links.map(l => '<a href="' + l.url + '" target="_blank" rel="noopener">' + l.label + '</a>').join('');
+}
+MF.onLang = render;
+document.addEventListener('DOMContentLoaded', () => {
+  MF.$('#mfSnd').onclick = () => { MF.S.snd = MF.S.snd ? 0 : 1; MF.save(); MF.applyLang(); MF.tick(); };
+  MF.$('#mfLang').onclick = () => MF.setLang(MF.lang === 'bn' ? 'en' : 'bn');
+  render();
+});
+const cap = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+if (cap) cap.addListener('backButton', () => { location.href = 'index.html'; });
+</script>
+</body>
+</html>

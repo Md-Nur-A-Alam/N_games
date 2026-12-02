@@ -1,0 +1,7 @@
+{
+  "appId": "com.voltgrid.game",
+  "appName": "N_Games",
+  "webDir": "www",
+  "backgroundColor": "#070d1a",
+  "android": { "backgroundColor": "#070d1a" }
+}

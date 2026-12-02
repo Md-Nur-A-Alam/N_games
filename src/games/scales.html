@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d1a">
+<title>Scale Logic</title>
+<link rel="stylesheet" href="../core/shared.css">
+<style>
+:root{--cc:var(--c-num)}
+.lvls{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2);margin:var(--s3) 0}
+.lvb{min-height:60px;border-radius:14px;background:var(--surf);border:1px solid var(--line);font-weight:800}
+.lvb small{display:block;font-size:.7rem;color:var(--mu);font-weight:600}
+.lvb[aria-pressed=true]{border-color:var(--cc);background:#3a2e0a}
+.sc{display:flex;align-items:center;justify-content:center;gap:var(--s2);padding:10px 8px;margin-bottom:var(--s2);background:var(--surf);border:1px solid var(--line);border-radius:16px}
+.pan{flex:1;display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-items:center;min-height:44px;border-bottom:4px solid var(--mu);padding-bottom:4px}
+.pan svg{width:34px;height:34px}
+.eq{font-weight:900;font-size:1.4rem;color:var(--cc);width:32px;text-align:center}
+.q{border-color:var(--cc);background:linear-gradient(180deg,#3a2e0a,var(--surf))}
+.q .eq{color:var(--tx)}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--s3);margin-top:var(--s3)}
+.op{min-height:60px;border-radius:16px;background:var(--surf2);border:2px solid var(--line);font-size:1.5rem;font-weight:900;transition:transform .1s,border-color .15s,background .15s}
+.op:active{transform:scale(.96)} .op.ok{background:#0f3a24;border-color:var(--ok)} .op.no{background:#44121c;border-color:var(--bad)}
+.vals{display:flex;gap:8px;justify-content:center;margin:var(--s2) 0;font-size:.9rem;color:var(--mu)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div id="menu">
+    <div class="card"><h2 style="margin:0 0 6px" data-i="what"></h2><p class="mu" style="margin:0" data-i="how"></p></div>
+    <h3 style="color:var(--mu);font-size:1rem;margin:var(--s5) 0 0" data-i="pick"></h3>
+    <div class="lvls" id="lvls"></div>
+    <button class="btn" id="go" style="width:100%;margin-top:var(--s3)" data-i="start"></button>
+  </div>
+  <div id="play" hidden>
+    <div class="hud"><div class="chip"><b id="hR">1</b><span data-i="round"></span></div><div class="chip"><b id="hL">3</b><span data-i="lives"></span></div><div class="chip"><b id="hS">0</b><span data-i="score"></span></div></div>
+    <div class="bar" style="margin-bottom:var(--s3)"><i id="tb" style="width:100%;transition:none"></i></div>
+    <div id="eqs"></div>
+    <div class="opts" id="opts"></div>
+  </div>
+</div>
+<script src="../core/shared.js"></script>
+<script>
+MF.dict({
+  title:'Scale Logic', what:'Balance the secret weights', how:'Each scale is perfectly balanced. Every shape has a hidden weight. Use the balanced scales to compare the shapes, then find how many of the last shape balance the final scale.',
+  pick:'Choose your level', start:'Start', l1:'2 shapes', l2:'3 shapes', l3:'4 shapes', d1:'Warm-up', d2:'Deduce', d3:'Mastermind', done:'Solved: {a}/{b}', avg:'Average time: {s}s', ans:'The answer was {a}'
+}, {
+  title:'স্কেল লজিক', what:'লুকানো ওজন মেলাও', how:'প্রতিটি দাঁড়িপাল্লা সমান। প্রতিটি আকৃতির একটি গোপন ওজন আছে। সমান পাল্লাগুলো থেকে আকৃতির তুলনা করে বের করো, শেষ পাল্লা সমান করতে শেষ আকৃতিটি কয়টি লাগবে।',
+  pick:'লেভেল বেছে নাও', start:'শুরু', l1:'২টি আকৃতি', l2:'৩টি আকৃতি', l3:'৪টি আকৃতি', d1:'ওয়ার্ম-আপ', d2:'অনুমান', d3:'মাস্টারমাইন্ড', done:'সমাধান: {a}/{b}', avg:'গড় সময়: {s} সেকেন্ড', ans:'উত্তর ছিল {a}'
+});
+const COL = ['#22d3ee', '#f472b6', '#fbbf24', '#4ade80'];
+const SH = ['<circle cx="12" cy="12" r="9"/>', '<path d="M12 2l10 10-10 10L2 12z"/>', '<path d="M12 3l10 18H2z"/>', '<rect x="3" y="3" width="18" height="18" rx="3"/>'];
+const icon = k => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="' + COL[k] + '">' + SH[k] + '</svg>';
+let sel = MF.S.scL || 1, R = null;
+MF.header('title', {});
+function drawLv() {
+  MF.$('#lvls').innerHTML = [1, 2, 3].map(i => '<button class="lvb" aria-pressed="' + (i === sel) + '" data-l="' + i + '">' + MF.t('l' + i) + '<small>' + MF.t('d' + i) + '</small></button>').join('');
+  MF.$$('.lvb').forEach(b => b.onclick = () => { sel = +b.dataset.l; MF.tick(); drawLv(); });
+}
+drawLv(); MF.onLang = () => { drawLv(); if (R) draw(); };
+MF.onBack = () => { if (R) { stopT(); R = null; MF.$('#play').hidden = true; MF.$('#menu').hidden = false; return true; } return false; };
+MF.$('#go').onclick = start;
+
+/* gaussian solve to check unique integer solution */
+function det(M) { const n = M.length, A = M.map(r => r.slice()); let d = 1; for (let i = 0; i < n; i++) { let p = i; for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r; if (Math.abs(A[p][i]) < 1e-9) return 0; if (p !== i) { [A[p], A[i]] = [A[i], A[p]]; d = -d; } d *= A[i][i]; for (let r = i + 1; r < n; r++) { const f = A[r][i] / A[i][i]; for (let c = i; c < n; c++) A[r][c] -= f * A[i][c]; } } return d; }
+function gen(n, hi) {
+  const cr = n === 4 ? 2 : 3, base = cr + 1, total = Math.pow(base, 2 * n);
+  for (let tries = 0; tries < 300; tries++) {
+    const w = Array.from({ length: n }, () => MF.rnd(1, hi));
+    if (new Set(w).size < n) continue;
+    const valid = [];
+    for (let m = 0; m < total; m++) {
+      const L = [], Rr = []; let x = m, bad = false, sl = 0, sr = 0, tot = 0;
+      for (let k = 0; k < n; k++) { L.push(x % base); x = Math.floor(x / base); }
+      for (let k = 0; k < n; k++) { Rr.push(x % base); x = Math.floor(x / base); }
+      for (let k = 0; k < n; k++) { if (L[k] && L[k] === Rr[k]) { bad = true; break; } sl += L[k] * w[k]; sr += Rr[k] * w[k]; tot += L[k] + Rr[k]; }
+      if (!bad && sl === sr && sl > 0 && tot >= 2 && tot <= 8) valid.push({ L, R: Rr });
+    }
+    if (valid.length < n * 2) continue;
+    for (let sub = 0; sub < 40; sub++) {
+      const eqs = MF.shuffle(valid).slice(0, n - 1);
+      const M = eqs.map(q => q.L.map((c, k) => c - q.R[k]));
+      if (rank(M) < n - 1) continue;
+      const Q = Array.from({ length: n }, () => MF.rnd(0, 3)), qs = Q.reduce((a, b) => a + b, 0); if (qs < 2 || qs > 5) continue;
+      const cand = []; for (let k = 0; k < n; k++) if (!Q[k]) { const v = qs ? Q.reduce((s2, c, j) => s2 + c * w[j], 0) / w[k] : 0; if (Number.isInteger(v) && v >= 1 && v <= 12) cand.push([k, v]); }
+      if (!cand.length) continue;
+      const [X, ans] = MF.pick(cand);
+      return { n, w, eqs, Q, X, ans };
+    }
+  }
+}
+function rank(M) { const A = M.map(r => r.slice()); let r = 0; const n = A[0].length; for (let c = 0; c < n && r < A.length; c++) { let p = r; for (let i = r + 1; i < A.length; i++) if (Math.abs(A[i][c]) > Math.abs(A[p][c])) p = i; if (Math.abs(A[p][c]) < 1e-9) continue; [A[p], A[r]] = [A[r], A[p]]; for (let i = r + 1; i < A.length; i++) { const f = A[i][c] / A[r][c]; for (let j = c; j < n; j++) A[i][j] -= f * A[r][j]; } r++; } return r; }
+const side = a => a.map((c, k) => icon(k).repeat(c)).join('') || '';
+function start() {
+  MF.close(); MF.S.scL = sel; MF.save();
+  R = { r: 0, lives: 3, solved: 0, score: 0, times: [] };
+  MF.$('#menu').hidden = true; MF.$('#play').hidden = false; nextQ();
+}
+let tmr = null;
+const stopT = () => { clearInterval(tmr); };
+function nextQ() {
+  R.r++; if (R.r > 8 || R.lives <= 0) return end();
+  const n = sel + 1, hi = sel === 1 ? 9 : sel === 2 ? 9 : 12;
+  R.q = gen(n, hi); R.t0 = performance.now(); R.lock = false;
+  const c = new Set([R.q.ans]); let tries = 0;
+  while (c.size < 4 && tries++ < 50) { const v = R.q.ans + MF.rnd(-6, 6); if (v > 0) c.add(v); }
+  let v = 1; while (c.size < 4) c.add(R.q.ans + v++);
+  R.opts = MF.shuffle([...c]); draw();
+  const limit = 45000 + sel * 15000; stopT(); R.limit = limit;
+  const tb = MF.$('#tb'); tmr = setInterval(() => { const f = 1 - (performance.now() - R.t0) / limit; tb.style.width = Math.max(0, f * 100) + '%'; if (f <= 0) { stopT(); pick(-1); } }, 100);
+}
+function draw() {
+  const q = R.q;
+  MF.$('#hR').textContent = MF.n(R.r) + '/' + MF.n(8); MF.$('#hL').textContent = MF.n(R.lives); MF.$('#hS').textContent = MF.n(R.score);
+  MF.$('#eqs').innerHTML = q.eqs.map(e => '<div class="sc"><div class="pan">' + side(e.L) + '</div><div class="eq">=</div><div class="pan">' + side(e.R) + '</div></div>').join('') +
+    '<div class="sc q"><div class="pan">' + side(q.Q) + '</div><div class="eq">=</div><div class="pan" style="border-bottom-color:var(--cc);font-size:1.6rem;font-weight:900"><span>?&times;</span>' + icon(q.X) + '</div></div>';
+  MF.$('#opts').innerHTML = R.opts.map(o => '<button class="op" data-v="' + o + '">' + MF.n(o) + '</button>').join('');
+  MF.$$('.op').forEach(b => b.onclick = () => pick(+b.dataset.v, b));
+}
+function pick(v, el) {
+  if (!R || R.lock) return; R.lock = true; stopT();
+  const ok = v === R.q.ans, dt = (performance.now() - R.t0) / 1000;
+  MF.$$('.op').forEach(b => { if (+b.dataset.v === R.q.ans) b.classList.add('ok'); });
+  if (ok) { R.solved++; R.times.push(dt); R.score += Math.max(10, Math.round(100 - dt * 1.2)); MF.ok(); }
+  else { R.lives--; if (el) { el.classList.add('no', 'shake'); } MF.bad(); MF.toast(MF.t('ans', { a: MF.n(R.q.ans) })); }
+  draw2();
+  setTimeout(() => { if (R) nextQ(); }, ok ? 700 : 1500);
+}
+function draw2() { MF.$('#hL').textContent = MF.n(R.lives); MF.$('#hS').textContent = MF.n(R.score); }
+function end() {
+  const r = R; R = null; stopT();
+  const avg = r.times.length ? r.times.reduce((a, b) => a + b, 0) / r.times.length : 0;
+  const speed = r.times.length ? Math.max(0, Math.min(1, 1 - (avg - 6) / 60)) : 0;
+  const sc = r.solved / 8 * .8 + speed * .2 * (r.solved / 8);
+  const lines = [MF.t('done', { a: MF.n(r.solved), b: MF.n(8) }), MF.t('avg', { s: MF.n(avg.toFixed(1)) })];
+  if (sc >= .85 && sel < 3) { sel++; MF.S.scL = sel; MF.save(); }
+  MF.result('scales', 'num', sc, lines, () => { drawLv(); start(); });
+}
+</script>
+</body>
+</html>

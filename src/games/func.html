@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d1a">
+<title>Function Machine</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../core/shared.css">
+<style>.fm{display:grid;gap:8px;width:100%}.fm .seq{flex-wrap:nowrap}.fm .seq span{min-width:46px}.fm .arr{background:none;border:0;padding:0 2px;color:var(--mu)}.fm .mach{background:var(--surf2);border:2px solid var(--cc);color:var(--cc);font-weight:900;min-width:52px}.qline{font-size:1.1rem;margin-top:6px}</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="../core/shared.js"></script>
+<script src="../core/quiz.js"></script>
+<script>
+MF.dict({
+  title:'Function Machine', what:'Crack the machine', how:'A machine turns every input into an output using one fixed rule f. Study the examples, discover the rule, then use it.',
+  func_l1:'Linear', func_d1:'ax + b', func_l2:'Powers', func_d2:'x², 2ˣ and more', func_l3:'Chains', func_d3:'Compose and invert',
+  find:'Find f({k})', findx:'f(x) = {y}. What is x?', comp:'Another machine g(x) = {g}. Find g(f({k}))', rule:'Rule'
+}, {
+  title:'ফাংশন মেশিন', what:'মেশিনের নিয়ম ধরো', how:'মেশিন প্রতিটি ইনপুটকে একটি নির্দিষ্ট নিয়ম f দিয়ে আউটপুটে বদলায়। উদাহরণ দেখে নিয়ম বের করো, তারপর কাজে লাগাও।',
+  func_l1:'রৈখিক', func_d1:'ax + b', func_l2:'ঘাত', func_d2:'x², 2ˣ ইত্যাদি', func_l3:'শৃঙ্খল', func_d3:'যোগ ও বিপরীত',
+  find:'f({k}) বের করো', findx:'f(x) = {y}। x কত?', comp:'আরেকটি মেশিন g(x) = {g}। g(f({k})) বের করো', rule:'নিয়ম'
+});
+MF.header('title', {});
+const sgn = c => (c >= 0 ? ' + ' + c : ' − ' + (-c));
+function rule(lv) {
+  if (lv === 1) return MF.pick([
+    () => { const a = MF.rnd(2, 5), b = MF.rnd(-4, 9); return { f: x => a * x + b, s: a + 'x' + (b ? sgn(b) : '') }; },
+    () => { const b = MF.rnd(2, 9); return { f: x => x + b, s: 'x + ' + b }; },
+    () => { const a = MF.rnd(2, 4), b = MF.rnd(1, 6); return { f: x => a * x - b, s: a + 'x − ' + b }; }
+  ])();
+  return MF.pick([
+    () => { const b = MF.rnd(-4, 6); return { f: x => x * x + b, s: 'x²' + (b ? sgn(b) : '') }; },
+    () => ({ f: x => x * (x + 1), s: 'x(x + 1)' }),
+    () => { const a = MF.rnd(2, 3), b = MF.rnd(0, 3); return { f: x => a * x * x + b, s: a + 'x²' + (b ? sgn(b) : '') }; },
+    () => ({ f: x => Math.pow(2, x), s: '2ˣ', small: 1 }),
+    () => { const a = MF.rnd(2, 4); return { f: x => x * x - a * x, s: 'x² − ' + a + 'x' }; }
+  ])();
+}
+MF.quiz({
+  id: 'func', domain: 'num', accent: 'var(--c-num)', rounds: 10, lives: 3, limit: lv => 40000 + lv * 10000,
+  gen(lv) {
+    const R = rule(lv === 1 ? 1 : 2), xs = MF.shuffle([1, 2, 3, 4, 5]).slice(0, 3).sort((a, b) => a - b);
+    let k = MF.rnd(R.small ? 3 : 4, R.small ? 6 : 9); while (xs.includes(k)) k = MF.rnd(4, 9);
+    let ask, ans, extra = null, qHtml;
+    if (lv === 3) {
+      const r = MF.rnd(0, 1);
+      if (r) { // invert
+        const x0 = MF.rnd(4, 9); ans = x0; const y = R.f(x0); qHtml = () => '<div class="qline">' + MF.t('findx', { y: MF.n(y) }) + '</div>';
+        // ensure invertible uniqueness for quadratics: x positive domain assumed
+      } else {
+        const gm = MF.rnd(2, 4), gb = MF.rnd(1, 5), g = 'x' + ''; ans = gm * R.f(k) + gb; const gs = gm + 'x + ' + gb;
+        qHtml = () => '<div class="qline">' + MF.t('comp', { g: gs, k: MF.n(k) }) + '</div>';
+      }
+    } else { ans = R.f(k); qHtml = () => '<div class="qline">' + MF.t('find', { k: MF.n(k) }) + '</div>'; }
+    return {
+      ans, min: 0,
+      html: () => '<div class="fm">' + xs.map(x => '<div class="seq"><span>' + MF.n(x) + '</span><span class="arr">→</span><span class="mach">f</span><span class="arr">→</span><span>' + MF.n(R.f(x)) + '</span></div>').join('') + qHtml() + '</div>',
+      why: () => MF.t('rule') + ': f(x) = ' + R.s
+    };
+  }
+});
+</script>
+</body>
+</html>

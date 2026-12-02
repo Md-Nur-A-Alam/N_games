@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d1a">
+<title>Rule Shift</title>
+<link rel="stylesheet" href="../core/shared.css">
+<style>
+:root{--cc:var(--c-flex)}
+.refs{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s2);margin:var(--s3) 0}
+.cd{aspect-ratio:3/4;border-radius:14px;background:#f4f7ff;border:3px solid transparent;padding:0;display:block;width:100%;transition:transform .12s,border-color .15s,box-shadow .2s}
+.cd svg{width:100%;height:100%;display:block}
+button.cd:active{transform:scale(.95)}
+.cd.ok{border-color:var(--ok);box-shadow:0 0 22px var(--ok)} .cd.no{border-color:var(--bad);box-shadow:0 0 22px var(--bad)}
+.stim{width:min(44vw,180px);margin:var(--s4) auto var(--s3)}
+.dots{display:flex;gap:8px;justify-content:center;margin:var(--s2) 0}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--surf);border:2px solid var(--line)} .dots i.on{background:var(--cc);border-color:var(--cc);box-shadow:0 0 10px var(--cc)}
+.streak{display:flex;gap:4px;justify-content:center;margin-top:6px} .streak i{width:22px;height:6px;border-radius:9px;background:var(--surf);border:1px solid var(--line)} .streak i.on{background:var(--ok);border-color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div id="menu">
+    <div class="card"><h2 style="margin:0 0 6px" data-i="what"></h2><p class="mu" style="margin:0" data-i="how"></p></div>
+    <div class="card" style="margin-top:var(--s3)"><p style="margin:0" data-i="tip"></p></div>
+    <button class="btn" id="go" style="width:100%;margin-top:var(--s5)" data-i="start"></button>
+  </div>
+  <div id="play" hidden>
+    <div class="hud"><div class="chip"><b id="hC">0</b><span data-i="rules"></span></div><div class="chip"><b id="hK">0</b><span data-i="cards"></span></div><div class="chip"><b id="hE">0</b><span data-i="errs"></span></div></div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <p class="center mu" style="margin:var(--s2) 0 0" data-i="match"></p>
+    <div class="stim"><div class="cd" id="stim"></div></div>
+    <p class="center" id="fb" style="min-height:1.6em;margin:0;font-weight:800" aria-live="polite"></p>
+    <div class="streak" id="stk" aria-hidden="true"></div>
+    <div class="refs" id="refs"></div>
+  </div>
+</div>
+<script src="../core/shared.js"></script>
+<script>
+MF.dict({
+  title:'Rule Shift', what:'Find the hidden rule', how:'Match the big card to one of the four cards below. The rule is secret: colour, shape or number. Only the feedback tells you what is right.',
+  tip:'After 6 correct in a row the rule changes silently. When your answers start failing, drop the old rule and hunt for the new one. Fast adapting is the skill.',
+  rules:'Rules found', cards:'Cards', errs:'Errors', match:'Which card matches?', right:'Correct', wrong:'Not that one', shifted:'The rule has changed?', done:'Rules found: {a}/{b}', ers:'Errors: {e}', stuck:'Stuck on old rule: {n} times', cd:'card'
+}, {
+  title:'রুল শিফট', what:'লুকানো নিয়ম খোঁজো', how:'বড় কার্ডটি নিচের চারটির কোনটির সাথে মেলে ঠিক করো। নিয়মটি গোপন: রং, আকৃতি বা সংখ্যা। শুধু ফিডব্যাক দেখে বুঝতে হবে।',
+  tip:'পরপর ৬টি ঠিক হলে নিয়ম চুপচাপ বদলে যায়। উত্তর ভুল হতে শুরু করলে পুরোনো নিয়ম ছেড়ে নতুনটা খোঁজো। দ্রুত মানিয়ে নেওয়াই আসল দক্ষতা।',
+  rules:'পাওয়া নিয়ম', cards:'কার্ড', errs:'ভুল', match:'কোন কার্ডটি মেলে?', right:'ঠিক', wrong:'এটা না', shifted:'নিয়ম কি বদলেছে?', done:'পাওয়া নিয়ম: {a}/{b}', ers:'ভুল: {e}', stuck:'পুরোনো নিয়মে আটকে: {n} বার', cd:'কার্ড'
+});
+const COL = ['#0ea5c6', '#e11d79', '#d97706', '#16a34a'];
+const GOAL = 5, MAXC = 60, STREAK = 6;
+const shapePath = [
+  (x, y, s) => '<circle cx="' + x + '" cy="' + y + '" r="' + s + '"/>',
+  (x, y, s) => '<path d="M' + x + ' ' + (y - s * 1.2) + 'L' + (x + s * 1.2) + ' ' + y + 'L' + x + ' ' + (y + s * 1.2) + 'L' + (x - s * 1.2) + ' ' + y + 'z"/>',
+  (x, y, s) => '<path d="M' + x + ' ' + (y - s * 1.1) + 'L' + (x + s * 1.2) + ' ' + (y + s) + 'L' + (x - s * 1.2) + ' ' + (y + s) + 'z"/>',
+  (x, y, s) => '<rect x="' + (x - s) + '" y="' + (y - s) + '" width="' + s * 2 + '" height="' + s * 2 + '" rx="2"/>'
+];
+const SPOT = { 1: [[30, 40]], 2: [[30, 22], [30, 58]], 3: [[30, 18], [30, 40], [30, 62]], 4: [[18, 28], [42, 28], [18, 54], [42, 54]] };
+function card(c, s, n) {
+  const sz = n === 1 ? 14 : n === 2 ? 11 : n === 3 ? 8.500 : 8.500;
+  let g = ''; SPOT[n].forEach(([x, y]) => { g += shapePath[s](x, y, sz); });
+  return '<svg viewBox="0 0 60 80" aria-hidden="true"><g fill="' + COL[c] + '">' + g + '</g></svg>';
+}
+const NAME = { c: ['cyan', 'pink', 'amber', 'green'] };
+MF.header('title', {});
+let R = null;
+MF.onBack = () => { if (R) { R = null; MF.$('#play').hidden = true; MF.$('#menu').hidden = false; return true; } return false; };
+MF.onLang = () => {};
+MF.$('#go').onclick = start;
+
+function start() {
+  MF.close();
+  R = { rule: -1, prev: -1, run: 0, found: 0, cards: 0, err: 0, perse: 0, stim: null, lock: false, justShifted: 0 };
+  MF.$('#menu').hidden = true; MF.$('#play').hidden = false;
+  MF.$('#refs').innerHTML = [0, 1, 2, 3].map(i => '<button class="cd" data-i="' + i + '" aria-label="' + MF.t('cd') + ' ' + MF.n(i + 1) + '">' + card(i, i, i + 1) + '</button>').join('');
+  MF.$$('#refs .cd').forEach(b => b.onclick = () => answer(+b.dataset.i, b));
+  newRule(); next();
+}
+function newRule() { R.prev = R.rule; do R.rule = MF.rnd(0, 2); while (R.rule === R.prev); R.run = 0; R.justShifted = R.prev >= 0 ? 3 : 0; R.lastRule = R.prev; }
+function next() {
+  let a = MF.shuffle([0, 1, 2, 3]); R.stim = { c: a[0], s: a[1], n: a[2] };
+  MF.$('#stim').innerHTML = card(R.stim.c, R.stim.s, R.stim.n + 1);
+  R.lock = false; R.t0 = performance.now(); hud();
+}
+function hud() {
+  MF.$('#hC').textContent = MF.n(R.found) + '/' + MF.n(GOAL); MF.$('#hK').textContent = MF.n(R.cards); MF.$('#hE').textContent = MF.n(R.err);
+  MF.$('#dots').innerHTML = Array.from({ length: GOAL }, (_, i) => '<i class="' + (i < R.found ? 'on' : '') + '"></i>').join('');
+  MF.$('#stk').innerHTML = Array.from({ length: STREAK }, (_, i) => '<i class="' + (i < R.run ? 'on' : '') + '"></i>').join('');
+}
+function answer(i, el) {
+  if (!R || R.lock) return; R.lock = true; R.cards++;
+  const key = [R.stim.c, R.stim.s, R.stim.n][R.rule];
+  const ok = i === key, fb = MF.$('#fb');
+  el.classList.add(ok ? 'ok' : 'no');
+  if (ok) { R.run++; fb.style.color = 'var(--ok)'; fb.textContent = MF.t('right'); MF.ok(); }
+  else {
+    R.err++; R.run = 0; fb.style.color = 'var(--bad)'; fb.textContent = MF.t('wrong'); MF.bad(); el.classList.add('shake');
+    if (R.lastRule >= 0 && i === [R.stim.c, R.stim.s, R.stim.n][R.lastRule] && R.justShifted > 0) R.perse++;
+  }
+  if (R.justShifted > 0) R.justShifted--;
+  let delay = 650;
+  if (R.run >= STREAK) { R.found++; MF.beep(880, .2, 'triangle'); if (R.found < GOAL) newRule(); }
+  hud();
+  setTimeout(() => {
+    if (!R) return; el.className = 'cd'; fb.textContent = '';
+    if (R.found >= GOAL || R.cards >= MAXC) return end();
+    next();
+  }, delay);
+}
+function end() {
+  const r = R; R = null;
+  const sc = Math.max(0, Math.min(1, r.found / GOAL * .75 + Math.max(0, 1 - r.err / Math.max(10, r.cards)) * .25));
+  const lines = [MF.t('done', { a: MF.n(r.found), b: MF.n(GOAL) }), MF.t('ers', { e: MF.n(r.err) }), MF.t('stuck', { n: MF.n(r.perse) })];
+  MF.result('shift', 'flex', sc, lines, start);
+}
+</script>
+</body>
+</html>

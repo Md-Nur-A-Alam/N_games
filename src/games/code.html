@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d1a">
+<title>Code Cracker</title>
+<link rel="stylesheet" href="../core/shared.css">
+<style>
+:root{--cc:var(--c-reason)}
+.lvls{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2);margin:var(--s3) 0}
+.lvb{min-height:60px;border-radius:14px;background:var(--surf);border:1px solid var(--line);font-weight:800}
+.lvb small{display:block;font-size:.7rem;color:var(--mu);font-weight:600}
+.lvb[aria-pressed=true]{border-color:var(--cc);background:#2a1f55}
+.clues{list-style:none;margin:0 0 var(--s3);padding:0;display:grid;gap:var(--s2)}
+.clues li{display:flex;gap:var(--s3);align-items:center;background:var(--surf);border:1px solid var(--line);border-left:4px solid var(--cc);border-radius:14px;padding:10px 12px;font-weight:600;animation:pop .25s both}
+.clues li b{width:26px;height:26px;border-radius:50%;background:var(--cc);color:#150a38;display:grid;place-items:center;flex:none;font-size:.85rem}
+.cols{display:grid;gap:var(--s2);margin:var(--s2) 0}
+.col{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:6px;display:grid;gap:6px}
+.col h4{margin:0;text-align:center;font-size:.75rem;color:var(--mu)}
+.ch{min-height:48px;border-radius:12px;background:var(--surf2);border:2px solid var(--line);font-weight:900;font-size:1.2rem;transition:transform .1s,background .15s}
+.ch:active{transform:scale(.94)} .ch.sel{background:var(--cc);color:#150a38;border-color:var(--cc);box-shadow:0 0 16px var(--cc)}
+.ch.x{opacity:.28;text-decoration:line-through;background:var(--surf)}
+.modes{display:flex;gap:var(--s2);margin:var(--s2) 0}
+.modes button{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--surf);font-weight:700}
+.modes button[aria-pressed=true]{border-color:var(--cc);background:#2a1f55}
+.att{display:flex;gap:6px;justify-content:center;margin:var(--s2) 0}.att i{width:14px;height:14px;border-radius:50%;background:var(--cc)} .att i.u{background:var(--surf);border:2px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div id="menu">
+    <div class="card"><h2 style="margin:0 0 6px" data-i="what"></h2><p class="mu" style="margin:0" data-i="how"></p></div>
+    <h3 style="color:var(--mu);font-size:1rem;margin:var(--s5) 0 0" data-i="pick"></h3>
+    <div class="lvls" id="lvls"></div>
+    <button class="btn" id="go" style="width:100%;margin-top:var(--s3)" data-i="start"></button>
+  </div>
+  <div id="play" hidden>
+    <div class="hud"><div class="chip"><b id="hR">1</b><span data-i="round"></span></div><div class="chip"><b id="hS">0</b><span data-i="score"></span></div><div class="chip"><b id="hH">1</b><span data-i="hints"></span></div></div>
+    <ol class="clues" id="clues"></ol>
+    <div class="modes" role="group"><button id="mPick" aria-pressed="true"></button><button id="mX" aria-pressed="false"></button></div>
+    <div class="cols" id="cols"></div>
+    <div class="att" id="att" aria-live="polite"></div>
+    <p class="center mu" id="fb" style="min-height:1.5em;margin:0" aria-live="polite"></p>
+    <div class="row" style="margin-top:var(--s2)"><button class="btn ghost" id="hint" style="flex:1" data-i="hint"></button><button class="btn" id="chk" style="flex:2" data-i="check"></button></div>
+  </div>
+</div>
+<script src="../core/shared.js"></script>
+<script>
+MF.dict({
+  title:'Code Cracker', what:'Every clue is true', how:'A secret digit code is hidden. All clues are 100% true, and together they point to exactly one code. Combine them, cross out impossible digits, then crack it.',
+  pick:'Choose your level', l1:'3 digits · 1-5', l2:'3 digits · 1-6', l3:'4 digits · 1-5', d1:'Detective', d2:'Inspector', d3:'Mastermind',
+  pickm:'Pick digit', xm:'Cross out', hint:'Hint', check:'Check code', hints:'Hints', digit:'Digit {n}', att:'Attempts',
+  fbN:'{n} of {l} digits are in the right place', fbP:'Pick one digit in every column first', cracked:'Code cracked!', fail:'The code was {c}', done:'Cracked: {a}/{b}', avgA:'Average attempts: {s}',
+  par:'Digit {i} is {e}', even:'even', odd:'odd', cmp:'Digit {i} is bigger than digit {j}', gt:'Digit {i} is bigger than {k}', lt:'Digit {i} is smaller than {k}', ne:'Digit {i} is not {k}',
+  sp:'The sum of all digits is {e}', sg:'The sum of all digits is more than {k}', sl:'The sum of all digits is less than {k}',
+  dall:'All digits are different', dsame:'At least two digits are the same', cnt0:'The digit {k} does not appear', cnt1:'The digit {k} appears exactly once', cnt2:'The digit {k} appears exactly twice',
+  pair:'Digit {i} + digit {j} = {k}', max:'The biggest digit is digit {p}, alone'
+}, {
+  title:'কোড ক্র্যাকার', what:'প্রতিটি সূত্র সত্যি', how:'একটি গোপন অঙ্কের কোড লুকানো। সব সূত্র ১০০% সত্যি, আর সব মিলিয়ে ঠিক একটিই কোড বের হয়। সূত্র মিলাও, অসম্ভব অঙ্ক কেটে দাও, তারপর কোড ভাঙো।',
+  pick:'লেভেল বেছে নাও', l1:'৩ অঙ্ক · ১-৫', l2:'৩ অঙ্ক · ১-৬', l3:'৪ অঙ্ক · ১-৫', d1:'গোয়েন্দা', d2:'ইন্সপেক্টর', d3:'মাস্টারমাইন্ড',
+  pickm:'অঙ্ক বাছো', xm:'কেটে দাও', hint:'ইঙ্গিত', check:'কোড যাচাই', hints:'ইঙ্গিত', digit:'{n} নম্বর', att:'চেষ্টা',
+  fbN:'{l}টির মধ্যে {n}টি অঙ্ক ঠিক জায়গায়', fbP:'আগে প্রতিটি কলামে একটি অঙ্ক বাছো', cracked:'কোড ভাঙা হয়েছে!', fail:'কোডটি ছিল {c}', done:'ভাঙা হয়েছে: {a}/{b}', avgA:'গড় চেষ্টা: {s}',
+  par:'{i} নম্বর অঙ্কটি {e}', even:'জোড়', odd:'বিজোড়', cmp:'{i} নম্বর অঙ্ক {j} নম্বরের চেয়ে বড়', gt:'{i} নম্বর অঙ্ক {k} এর চেয়ে বড়', lt:'{i} নম্বর অঙ্ক {k} এর চেয়ে ছোট', ne:'{i} নম্বর অঙ্ক {k} নয়',
+  sp:'সব অঙ্কের যোগফল {e}', sg:'সব অঙ্কের যোগফল {k} এর বেশি', sl:'সব অঙ্কের যোগফল {k} এর কম',
+  dall:'সব অঙ্ক আলাদা', dsame:'অন্তত দুটি অঙ্ক একই', cnt0:'{k} অঙ্কটি নেই', cnt1:'{k} অঙ্কটি ঠিক একবার আছে', cnt2:'{k} অঙ্কটি ঠিক দুবার আছে',
+  pair:'{i} নম্বর + {j} নম্বর = {k}', max:'সবচেয়ে বড় অঙ্ক {p} নম্বরটি, একা'
+});
+const LVL = [null, { L: 3, D: 5 }, { L: 3, D: 6 }, { L: 4, D: 5 }];
+let sel = MF.S.ccL || 1, R = null;
+MF.header('title', {});
+function drawLv() {
+  MF.$('#lvls').innerHTML = [1, 2, 3].map(i => '<button class="lvb" aria-pressed="' + (i === sel) + '" data-l="' + i + '">' + MF.t('l' + i) + '<small>' + MF.t('d' + i) + '</small></button>').join('');
+  MF.$$('.lvb').forEach(b => b.onclick = () => { sel = +b.dataset.l; MF.tick(); drawLv(); });
+}
+drawLv();
+MF.onLang = () => { drawLv(); if (R) { drawAll(); } };
+MF.onBack = () => { if (R) { R = null; MF.$('#play').hidden = true; MF.$('#menu').hidden = false; return true; } return false; };
+MF.$('#go').onclick = start;
+
+/* ---- clue engine ---- */
+const sum = c => c.reduce((a, b) => a + b, 0);
+function defs(L, D) {
+  const I = () => MF.rnd(0, L - 1), J = i => { let j; do j = I(); while (j === i); return j; };
+  return [
+    () => { const p = { t: 'par', i: I(), e: MF.rnd(0, 1) }; p.f = c => (c[p.i] % 2 === 0) === !!p.e; return p; },
+    () => { const i = I(), p = { t: 'cmp', i, j: J(i) }; p.f = c => c[p.i] > c[p.j]; return p; },
+    () => { const p = { t: 'gt', i: I(), k: MF.rnd(1, D - 1) }; p.f = c => c[p.i] > p.k; return p; },
+    () => { const p = { t: 'lt', i: I(), k: MF.rnd(2, D) }; p.f = c => c[p.i] < p.k; return p; },
+    () => { const p = { t: 'ne', i: I(), k: MF.rnd(1, D) }; p.f = c => c[p.i] !== p.k; return p; },
+    () => { const p = { t: 'sp', e: MF.rnd(0, 1) }; p.f = c => (sum(c) % 2 === 0) === !!p.e; return p; },
+    () => { const p = { t: 'sg', k: MF.rnd(L, L * D - 1) }; p.f = c => sum(c) > p.k; return p; },
+    () => { const p = { t: 'sl', k: MF.rnd(L + 1, L * D) }; p.f = c => sum(c) < p.k; return p; },
+    () => { const p = { t: MF.rnd(0, 1) ? 'dall' : 'dsame' }; p.f = c => (new Set(c).size === c.length) === (p.t === 'dall'); return p; },
+    () => { const n = MF.rnd(0, 2), p = { t: 'cnt' + n, k: MF.rnd(1, D) }; p.f = c => c.filter(x => x === p.k).length === n; return p; },
+    () => { const i = I(), j = J(i), p = { t: 'pair', i, j, k: MF.rnd(2, 2 * D) }; p.f = c => c[p.i] + c[p.j] === p.k; return p; },
+    () => { const p = { t: 'max', p: I() }; p.f = c => { const m = Math.max(...c); return c[p.p] === m && c.filter(x => x === m).length === 1; }; return p; }
+  ];
+}
+function words(p) {
+  const v = { i: MF.n((p.i || 0) + 1), j: MF.n((p.j || 0) + 1), k: MF.n(p.k), p: MF.n((p.p || 0) + 1), e: MF.t(p.e ? 'even' : 'odd') };
+  return MF.t(p.t, v);
+}
+function allCodes(L, D) { let a = [[]]; for (let i = 0; i < L; i++) { const b = []; a.forEach(x => { for (let d = 1; d <= D; d++) b.push(x.concat(d)); }); a = b; } return a; }
+function makePuzzle(L, D) {
+  const all = allCodes(L, D), G = defs(L, D);
+  for (let att = 0; att < 60; att++) {
+    const secret = MF.pick(all), pool = [], seen = new Set();
+    for (let k = 0; k < 120; k++) { const p = MF.pick(G)(); if (!p.f(secret)) continue; const key = JSON.stringify([p.t, p.i, p.j, p.k, p.e, p.p]); if (seen.has(key)) continue; seen.add(key); pool.push(p); }
+    pool.sort(() => Math.random() - .5);
+    let cl = [], cand = all;
+    for (const p of pool) { const nc = cand.filter(p.f); if (nc.length < cand.length) { cl.push(p); cand = nc; } if (cand.length === 1) break; }
+    if (cand.length !== 1) continue;
+    for (let i = cl.length - 1; i >= 0; i--) { const t = cl.filter((_, j) => j !== i); if (all.filter(c => t.every(p => p.f(c))).length === 1) cl = t; }
+    if (cl.length >= 3 && cl.length <= 6) return { secret, clues: cl };
+  }
+  const secret = MF.pick(all); return { secret, clues: [{ t: 'sp', e: 1, f: () => true }] };
+}
+
+/* ---- game ---- */
+function start() {
+  MF.close(); MF.S.ccL = sel; MF.save();
+  R = { r: 0, score: 0, got: 0, att: [] };
+  MF.$('#menu').hidden = true; MF.$('#play').hidden = false; nextP();
+}
+function nextP() {
+  R.r++; if (R.r > 4) return end();
+  const { L, D } = LVL[sel], p = makePuzzle(L, D);
+  Object.assign(R, { L, D, secret: p.secret, clues: p.clues, sel: Array(L).fill(0), x: Array.from({ length: L }, () => new Set()), left: 3, mode: 0, hint: 1, lock: false, tries: 0 });
+  drawAll(); MF.$('#fb').textContent = '';
+}
+function drawAll() {
+  const r = R; if (!r) return;
+  MF.$('#hR').textContent = MF.n(r.r) + '/' + MF.n(4); MF.$('#hS').textContent = MF.n(r.score); MF.$('#hH').textContent = MF.n(r.hint);
+  MF.$('#clues').innerHTML = r.clues.map((p, i) => '<li style="animation-delay:' + i * .08 + 's"><b>' + MF.n(i + 1) + '</b><span>' + words(p) + '</span></li>').join('');
+  MF.$('#mPick').textContent = MF.t('pickm'); MF.$('#mX').textContent = MF.t('xm');
+  MF.$('#mPick').setAttribute('aria-pressed', r.mode === 0); MF.$('#mX').setAttribute('aria-pressed', r.mode === 1);
+  const cols = MF.$('#cols'); cols.style.gridTemplateColumns = 'repeat(' + r.L + ',1fr)';
+  cols.innerHTML = r.sel.map((s, i) => '<div class="col"><h4>' + MF.t('digit', { n: MF.n(i + 1) }) + '</h4>' + Array.from({ length: r.D }, (_, d) => {
+    const v = d + 1; return '<button class="ch' + (s === v ? ' sel' : '') + (r.x[i].has(v) ? ' x' : '') + '" data-c="' + i + '" data-v="' + v + '" aria-pressed="' + (s === v) + '">' + MF.n(v) + '</button>';
+  }).join('') + '</div>').join('');
+  MF.$$('.ch').forEach(b => b.onclick = () => chip(+b.dataset.c, +b.dataset.v));
+  MF.$('#att').innerHTML = [0, 1, 2].map(i => '<i class="' + (i < r.left ? '' : 'u') + '"></i>').join('');
+  MF.$('#mPick').onclick = () => { r.mode = 0; drawAll(); }; MF.$('#mX').onclick = () => { r.mode = 1; drawAll(); };
+  MF.$('#chk').onclick = check; MF.$('#hint').onclick = hint;
+}
+function chip(c, v) {
+  const r = R; if (!r || r.lock) return; MF.tick();
+  if (r.mode === 1) { r.x[c].has(v) ? r.x[c].delete(v) : r.x[c].add(v); if (r.sel[c] === v) r.sel[c] = 0; }
+  else { r.sel[c] = r.sel[c] === v ? 0 : v; r.x[c].delete(v); }
+  drawAll();
+}
+function hint() {
+  const r = R; if (!r || r.lock || r.hint <= 0) return;
+  const opts = []; r.secret.forEach((s, i) => { for (let v = 1; v <= r.D; v++) if (v !== s && !r.x[i].has(v)) opts.push([i, v]); });
+  if (!opts.length) return; const [i, v] = MF.pick(opts); r.x[i].add(v); if (r.sel[i] === v) r.sel[i] = 0; r.hint--; r.usedHint = 1; MF.beep(700, .1); drawAll();
+}
+function check() {
+  const r = R; if (!r || r.lock) return;
+  if (r.sel.some(v => !v)) { MF.$('#fb').textContent = MF.t('fbP'); MF.bad(); return; }
+  r.tries++;
+  const right = r.sel.filter((v, i) => v === r.secret[i]).length, fb = MF.$('#fb');
+  if (right === r.L) {
+    r.lock = true; const pts = [0, 1, .6, .3][r.tries] - (r.usedHint ? .1 : 0); r.got++; R.att.push(r.tries); R.score += Math.round(100 * Math.max(.2, pts));
+    R.acc = (R.acc || 0) + Math.max(.2, pts);
+    fb.style.color = 'var(--ok)'; fb.textContent = MF.t('cracked'); MF.ok(); MF.$$('.ch.sel').forEach(b => b.classList.add('good')); drawStat(); return setTimeout(() => R && nextP(), 1100);
+  }
+  r.left--; MF.bad(); fb.style.color = 'var(--bad)';
+  if (r.left <= 0) { r.lock = true; fb.textContent = MF.t('fail', { c: r.secret.map(MF.n).join(' ') }); drawStat(); return setTimeout(() => R && nextP(), 2200); }
+  fb.textContent = MF.t('fbN', { n: MF.n(right), l: MF.n(r.L) }); drawStat();
+  MF.$('#att').innerHTML = [0, 1, 2].map(i => '<i class="' + (i < r.left ? '' : 'u') + '"></i>').join('');
+}
+function drawStat() { MF.$('#hS').textContent = MF.n(R.score); MF.$('#att').innerHTML = [0, 1, 2].map(i => '<i class="' + (i < R.left ? '' : 'u') + '"></i>').join(''); }
+function end() {
+  const r = R; R = null;
+  const sc = (r.acc || 0) / 4, avg = r.att.length ? r.att.reduce((a, b) => a + b, 0) / r.att.length : 0;
+  if (sc >= .8 && sel < 3) { sel++; MF.S.ccL = sel; MF.save(); }
+  MF.result('code', 'reason', sc, [MF.t('done', { a: MF.n(r.got), b: MF.n(4) }), MF.t('avgA', { s: MF.n(avg.toFixed(1)) })], () => { drawLv(); start(); });
+}
+</script>
+</body>
+</html>

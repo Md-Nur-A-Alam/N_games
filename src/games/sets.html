@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d1a">
+<title>Venn Shade</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../core/shared.css">
+<style>
+:root{--cc:var(--c-reason)}
+.qlv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.qlb{min-height:60px;border-radius:14px;background:var(--surf);border:1px solid var(--line);font-weight:800;padding:4px}
+.qlb small{display:block;font-size:.7rem;color:var(--mu);font-weight:600}
+.qlb[aria-pressed=true]{border-color:var(--cc);background:var(--surf2);box-shadow:0 0 14px color-mix(in srgb,var(--cc) 40%,transparent)}
+.expr{font-size:1.7rem;font-weight:900;text-align:center;padding:var(--s3);border:2px solid var(--cc);border-radius:var(--r);background:var(--surf);letter-spacing:.5px}
+canvas#cv{width:100%;max-width:360px;display:block;margin:var(--s3) auto;border-radius:var(--r);border:1px solid var(--line);touch-action:manipulation}
+.leg2{display:flex;gap:14px;justify-content:center;font-size:.8rem;color:var(--mu)} .leg2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div id="menu">
+    <div class="card"><h2 style="margin:0 0 6px" data-i="what"></h2><p class="mu" style="margin:0" data-i="how"></p></div>
+    <h3 style="color:var(--mu);font-size:1rem;margin:var(--s5) 0 0" data-i="pick"></h3>
+    <div class="qlv" id="lvls"></div>
+    <button class="btn" id="go" style="width:100%;margin-top:var(--s3)" data-i="start"></button>
+  </div>
+  <div id="play" hidden>
+    <div class="hud"><div class="chip"><b id="hR">1</b><span data-i="round"></span></div><div class="chip"><b id="hL">3</b><span data-i="lives"></span></div><div class="chip"><b id="hS">0</b><span data-i="score"></span></div></div>
+    <div class="expr" id="expr" aria-live="polite"></div>
+    <canvas id="cv" width="640" height="480" role="img" aria-label="Venn diagram"></canvas>
+    <p class="center" id="fb" style="min-height:1.5em;margin:0;font-weight:700" aria-live="polite"></p>
+    <div class="leg2"><span><i style="background:#4ade80"></i><span data-i="lg1"></span></span><span><i style="background:#fb7185"></i><span data-i="lg2"></span></span><span><i style="background:#fbbf24"></i><span data-i="lg3"></span></span></div>
+    <div class="row" style="margin-top:var(--s3)"><button class="btn ghost" id="clr" style="flex:1" data-i="clear"></button><button class="btn" id="chk" style="flex:2" data-i="check"></button></div>
+  </div>
+</div>
+<script src="../core/shared.js"></script>
+<script>
+MF.dict({
+  title:'Venn Shade', what:'Shade the set', how:'A set expression is shown on top. Tap the regions of the Venn diagram that belong to it, then press Check. The outer area is the universal set (outside all circles).',
+  pick:'Choose your level', start:'Start', l1:'Two sets', d1:'∩ ∪ −', l2:'Three sets', d2:'Combine', l3:'Complements', d3:'′ and △', check:'Check', clear:'Clear',
+  lg1:'Right', lg2:'Wrong', lg3:'Missed', done:'Perfect shades: {a}/{b}', ok:'Correct!', wrong:'Not quite. Compare the colours.', sel:'Select some regions first'
+}, {
+  title:'ভেন শেড', what:'সেট শেড করো', how:'উপরে একটি সেট-রাশি দেওয়া আছে। ভেন চিত্রের যে অংশগুলো এর অন্তর্গত সেগুলোতে ট্যাপ করো, তারপর যাচাই চাপো। বৃত্তের বাইরের অংশ সার্বিক সেটের অংশ।',
+  pick:'লেভেল বেছে নাও', start:'শুরু', l1:'দুটি সেট', d1:'∩ ∪ −', l2:'তিনটি সেট', d2:'মিশ্রণ', l3:'পূরক', d3:'′ ও △', check:'যাচাই', clear:'মুছো',
+  lg1:'ঠিক', lg2:'ভুল', lg3:'বাদ', done:'নিখুঁত শেড: {a}/{b}', ok:'ঠিক হয়েছে!', wrong:'পুরো ঠিক নয়। রঙ মিলিয়ে দেখো।', sel:'আগে কিছু অংশ বাছো'
+});
+MF.header('title', {});
+const A = m => !!(m & 1), B = m => !!(m & 2), C = m => !!(m & 4);
+const E1 = [['A ∩ B', m => A(m) && B(m)], ['A ∪ B', m => A(m) || B(m)], ['A − B', m => A(m) && !B(m)], ['B − A', m => B(m) && !A(m)]];
+const E2 = [['A ∩ B ∩ C', m => A(m) && B(m) && C(m)], ['(A ∩ B) − C', m => A(m) && B(m) && !C(m)], ['A − (B ∪ C)', m => A(m) && !B(m) && !C(m)], ['(A ∪ B) ∩ C', m => (A(m) || B(m)) && C(m)], ['A ∩ (B ∪ C)', m => A(m) && (B(m) || C(m))], ['(A ∪ C) − B', m => (A(m) || C(m)) && !B(m)], ['C − (A ∩ B)', m => C(m) && !(A(m) && B(m))], ['A ∪ B ∪ C', m => m > 0]];
+const E3 = [['(A ∪ B)′', m => !(A(m) || B(m))], ['A′ ∩ B', m => !A(m) && B(m)], ['A △ B', m => A(m) !== B(m)], ['(A ∪ B ∪ C)′', m => m === 0], ['(A ∩ B)′ ∩ C', m => !(A(m) && B(m)) && C(m)], ['(A △ B) − C', m => (A(m) !== B(m)) && !C(m)], ['A′ ∩ B′ ∩ C', m => !A(m) && !B(m) && C(m)], ['(A ∩ B) ∪ C′', m => (A(m) && B(m)) || !C(m)]];
+let sel = MF.S.lv_sets || 1, R = null, picked = new Set(), show = null;
+const cv = MF.$('#cv'), ctx = cv.getContext('2d');
+const CIR = n => n === 2 ? [[230, 240, 140], [410, 240, 140]] : [[250, 190, 125], [390, 190, 125], [320, 320, 125]];
+const maskAt = (x, y) => { let m = 0; CIR(R.k).forEach(([cx, cy, r], i) => { if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) m |= 1 << i; }); return m; };
+function draw() {
+  const W = 640, H = 480, img = ctx.createImageData(W, H), d = img.data, tgt = R.target;
+  const col = {}; for (let m = 0; m < (1 << R.k); m++) {
+    let c = [22, 38, 74];
+    if (show) { const s = picked.has(m), t = tgt.has(m); c = s && t ? [74, 222, 128] : s && !t ? [251, 113, 133] : !s && t ? [251, 191, 36] : [22, 38, 74]; }
+    else if (picked.has(m)) c = [34, 211, 238];
+    col[m] = c;
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = col[maskAt(x, y)], i = (y * W + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; }
+  ctx.putImageData(img, 0, 0);
+  ctx.lineWidth = 4; ctx.strokeStyle = '#eef3ff'; ctx.font = '800 34px system-ui'; ctx.fillStyle = '#eef3ff'; ctx.textAlign = 'center';
+  CIR(R.k).forEach(([cx, cy, r], i) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke(); const a = -Math.PI / 2 - (i === 0 ? .8 : i === 1 ? -.8 : -2.4); ctx.fillText('ABC'[i], cx + (r + 20) * Math.cos(a * (i === 2 ? 1 : 1)), cy + (r + 20) * Math.sin(a) + 10); });
+  ctx.strokeRect(2, 2, W - 4, H - 4); ctx.fillText('U', 24, 40);
+}
+cv.addEventListener('pointerdown', e => {
+  if (!R || show) return; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 640, y = (e.clientY - r.top) / r.height * 480, m = maskAt(x, y);
+  picked.has(m) ? picked.delete(m) : picked.add(m); MF.tick(); draw();
+});
+function drawLv() {
+  MF.$('#lvls').innerHTML = [1, 2, 3].map(i => '<button class="qlb" aria-pressed="' + (i === sel) + '" data-l="' + i + '">' + MF.t('l' + i) + '<small>' + MF.t('d' + i) + '</small></button>').join('');
+  MF.$$('.qlb').forEach(b => b.onclick = () => { sel = +b.dataset.l; MF.tick(); drawLv(); });
+}
+drawLv(); MF.onLang = () => { drawLv(); };
+MF.onBack = () => { if (R) { R = null; MF.$('#play').hidden = true; MF.$('#menu').hidden = false; return true; } return false; };
+MF.$('#go').onclick = start; MF.$('#clr').onclick = () => { if (R && !show) { picked.clear(); draw(); } }; MF.$('#chk').onclick = check;
+function start() {
+  MF.close(); MF.S.lv_sets = sel; MF.save(); R = { r: 0, lives: 3, ok: 0, score: 0, used: new Set() };
+  MF.$('#menu').hidden = true; MF.$('#play').hidden = false; next();
+}
+function next() {
+  R.r++; if (R.r > 8 || R.lives <= 0) return end();
+  const pool = sel === 1 ? E1 : sel === 2 ? E2 : E3; let e; do e = MF.pick(pool); while (R.used.has(e[0]) && R.used.size < pool.length); R.used.add(e[0]);
+  R.k = sel === 1 ? 2 : 3; R.e = e; R.t0 = performance.now();
+  R.target = new Set(); for (let m = 0; m < (1 << R.k); m++) if (e[1](m)) R.target.add(m);
+  picked = new Set(); show = false; MF.$('#expr').textContent = e[0]; MF.$('#fb').textContent = ''; MF.$('#chk').disabled = false;
+  MF.$('#hR').textContent = MF.n(R.r) + '/' + MF.n(8); MF.$('#hL').textContent = MF.n(R.lives); MF.$('#hS').textContent = MF.n(R.score); draw();
+}
+function check() {
+  if (!R || show) return; if (!picked.size) { MF.$('#fb').textContent = MF.t('sel'); MF.bad(); return; }
+  show = true; const t = R.target, ok = t.size === picked.size && [...t].every(m => picked.has(m)), fb = MF.$('#fb'); draw(); MF.$('#chk').disabled = true;
+  if (ok) { R.ok++; R.score += Math.max(20, Math.round(120 - (performance.now() - R.t0) / 1000 * 2)); fb.style.color = 'var(--ok)'; fb.textContent = MF.t('ok'); MF.ok(); }
+  else { R.lives--; fb.style.color = 'var(--bad)'; fb.textContent = MF.t('wrong'); MF.bad(); }
+  MF.$('#hL').textContent = MF.n(R.lives); MF.$('#hS').textContent = MF.n(R.score);
+  setTimeout(() => { if (R) next(); }, ok ? 900 : 2600);
+}
+function end() {
+  const r = R; R = null; const sc = r.ok / 8;
+  if (sc >= .85 && sel < 3) { sel++; MF.S.lv_sets = sel; MF.save(); }
+  MF.result('sets', 'reason', sc, [MF.t('done', { a: MF.n(r.ok), b: MF.n(8) })], () => { drawLv(); start(); });
+}
+</script>
+</body>
+</html>
